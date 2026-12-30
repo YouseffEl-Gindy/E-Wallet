@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>ewallet-host</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EWallet.Integration.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Modules\Identity\Identity\Identity.csproj" />
+    <ProjectReference Include="..\Modules\Wallets\Wallets\Wallets.csproj" />
+    <ProjectReference Include="..\Modules\Transactions\Transactions\Transactions.csproj" />
+    <ProjectReference Include="..\Modules\Ledger\Ledger\Ledger.csproj" />
+    <ProjectReference Include="..\Modules\BankIntegration\BankIntegration\BankIntegration.csproj" />
+    <ProjectReference Include="..\Modules\Reconciliation\Reconciliation\Reconciliation.csproj" />
+  </ItemGroup>
+
+</Project>

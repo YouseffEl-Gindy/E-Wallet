@@ -1,6 +1,6 @@
 # T001: Project setup
 
-- **Status:** Planned
+- **Status:** Done
 - **Open questions:** 0
 - **Date:** 2026-12-27
 - **Depends on:** None
@@ -133,8 +133,60 @@ None.
 
 ## Verification
 
-Filled in by `/implement-task`.
+Run on 2026-12-30, on the developer's machine (Windows, .NET SDK 10.0.405, SQL Server 2025 Express).
+
+| Command or check | Result |
+|---|---|
+| `dotnet build EWallet.slnx -c Release` | Succeeded, 0 warnings |
+| `dotnet test --solution EWallet.slnx` | 38 passed, 0 failed, 0 skipped (12 seconds), after the review fixes |
+| `dotnet publish src/Host -c Release` | Succeeded |
+| `dotnet list package --vulnerable --include-transitive` | No vulnerable packages |
+| `dotnet run --project src/Host`, following the README | Created the database with six schemas; `/health` answered 200 `Healthy` |
+| Two module rules broken on purpose, in a temporary copy | The AC-03 and AC-04 tests failed, as they should |
+| Test databases left after the runs | 0 |
+
+| Criterion | Proof | State |
+|---|---|---|
+| T001-AC-01 | Release build | Passed locally; CI not run yet |
+| T001-AC-02 | `dotnet test`: 7 test projects, each with tests | Passed locally; CI not run yet |
+| T001-AC-03 | `ModuleTests.References_only_contracts_and_shared`, `ModuleTests.Reference_to_another_implementation_is_found`, `ModuleTests.Contracts_project_with_a_reference_to_shared_is_found` (each module) | Passed |
+| T001-AC-04 | `ModuleTests.Only_the_registration_type_is_public` (each module) | Passed |
+| T001-AC-05 | `StartupTests.Startup_creates_every_module_schema` | Passed |
+| T001-AC-06 | `StartupTests.Second_startup_changes_nothing` | Passed |
+| T001-AC-07 | `HealthTests.Healthy_when_the_database_answers` | Passed |
+| T001-AC-08 | `HealthTests.Unhealthy_without_details_when_the_database_is_gone`, `HealthTimeoutTests.Gives_up_when_the_server_never_answers` | Passed |
+| T001-AC-09 | `StartupFailureTests.Missing_connection_string_stops_startup` | Passed |
+| T001-AC-10 | `TestDatabaseTests.Test_database_is_deleted` | Passed |
+| T001-AC-11 | Files scanned before the first push; commit uses the noreply email | Passed for the first commit; repeat before the next push |
+| T001-AC-12 | `main` requires "Build and test" and a pull request, for admins too | Set up; needs a pull request to prove it |
+| T001-AC-13 | Deploy job and `/health` check in `ci-cd.yml` | Not run; needs the first merge |
+| T001-AC-14 | OpenID Connect and managed identity; GitHub holds three IDs and no password, and the app's connection string has no password | Set up; the first deployment proves that it works |
+
+Also tested: a failed migration stops the app (`StartupFailureTests.Failed_migration_stops_startup`).
+
+The owner finished the Azure steps (How 19 and 20) on 2026-12-30.
+
+**Only GitHub can prove these, so `/finalize-task` must check them:** CI passes there (AC-01, AC-02), a pull request
+with a failing test can't be merged (AC-12), and the first deployment answers `Healthy` (AC-13, AC-14).
 
 ## Review
 
-Filled in by `/code-review-task`.
+Reviewed on 2026-12-30: all new files, against the TDRs and the review checklist. A clean Release build gave 0
+warnings, and all 31 tests passed again. **No "Must fix" findings.** The owner asked to fix 1 to 5 and accept 6.
+Line numbers are from before the fixes.
+
+| # | Level | File and line | Problem | Rule or TDR | Fix | State |
+|---|---|---|---|---|---|---|
+| 1 | Should fix | `.github/workflows/ci-cd.yml:93` | After a deployment, the check asks `/health` until it hears `Healthy`, but the **old** version may still be running and answer first. A broken new version could then look like a success. It can't happen in the very first deployment, but it can in every later one. | T001-AC-13 | Stop the app, deploy, start it, then check. Only the new version can answer. The demo is offline for a short time | Fixed |
+| 2 | Optional | `src/Host/Program.cs:26`, `src/Host/DatabaseHealthCheck.cs:20` | The health check has no time limit of its own. If the server can't be reached at all, it waits for the connection timeout, which is 60 seconds on Azure. | T001-AC-08 | Limit it to 10 seconds, with a test for a server that doesn't answer | Fixed |
+| 3 | Optional | `src/Host/DatabaseHealthCheck.cs:18-29` | The `try` / `catch` isn't needed: ASP.NET Core already turns any exception in a health check into `Unhealthy` and logs it. | Simplicity | Remove it. The AC-08 test already covers the behavior | Fixed |
+| 4 | Optional | `tests/ModuleTesting/ModuleBoundary.cs:11` | The boundary test lets a Contracts project reference `Shared`, which brings EF Core with it. No project does this now, but the test wouldn't notice. | TDR-003, checklist "Abstraction leakage" | Contracts projects may reference only other Contracts projects | Fixed |
+| 5 | Optional | `README.md`, "How it is deployed" | The exact shape of the Azure connection string isn't written anywhere, so the setting couldn't be recreated from the docs. | Docs match the setup | Add it with placeholders. It has no password | Fixed |
+| 6 | Optional | `src/Host/Program.cs:32` | Anyone can call `/health`, and each call wakes the database. Someone who calls it all day could use up the free database hours of the month. It costs no money: the database pauses. | TDR-016, known limits | Accept it for the demo. Look at it again before real use | Accepted by owner |
+
+Checked, with nothing to report: module references and `internal` types, one schema and history table per module,
+secrets in files, `https`, permissions of the CI jobs, fixed versions of GitHub Actions, vulnerable packages, names,
+async code, and leftover test databases. The ledger, money and web app parts of the checklist don't apply to this task.
+
+**After the fixes:** 0 warnings, 38 tests passed. The tests for findings 2 and 4 failed before the fix and pass now. The
+fix for finding 1 is a change to the deployment itself, so only a real deployment on GitHub can prove it.

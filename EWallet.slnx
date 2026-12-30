@@ -1,0 +1,40 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Host/Host.csproj" />
+    <Project Path="src/Shared/Shared.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/BankIntegration/">
+    <Project Path="src/Modules/BankIntegration/BankIntegration.Contracts/BankIntegration.Contracts.csproj" />
+    <Project Path="src/Modules/BankIntegration/BankIntegration/BankIntegration.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Identity.Contracts/Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Identity/Identity.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Ledger/">
+    <Project Path="src/Modules/Ledger/Ledger.Contracts/Ledger.Contracts.csproj" />
+    <Project Path="src/Modules/Ledger/Ledger/Ledger.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Reconciliation/">
+    <Project Path="src/Modules/Reconciliation/Reconciliation.Contracts/Reconciliation.Contracts.csproj" />
+    <Project Path="src/Modules/Reconciliation/Reconciliation/Reconciliation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Transactions/">
+    <Project Path="src/Modules/Transactions/Transactions.Contracts/Transactions.Contracts.csproj" />
+    <Project Path="src/Modules/Transactions/Transactions/Transactions.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Wallets/">
+    <Project Path="src/Modules/Wallets/Wallets.Contracts/Wallets.Contracts.csproj" />
+    <Project Path="src/Modules/Wallets/Wallets/Wallets.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BankIntegration.Tests/BankIntegration.Tests.csproj" />
+    <Project Path="tests/Identity.Tests/Identity.Tests.csproj" />
+    <Project Path="tests/Integration.Tests/Integration.Tests.csproj" />
+    <Project Path="tests/Ledger.Tests/Ledger.Tests.csproj" />
+    <Project Path="tests/Reconciliation.Tests/Reconciliation.Tests.csproj" />
+    <Project Path="tests/Transactions.Tests/Transactions.Tests.csproj" />
+    <Project Path="tests/Wallets.Tests/Wallets.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Reconciliation.Contracts\Reconciliation.Contracts.csproj" />
+    <ProjectReference Include="..\..\Transactions\Transactions.Contracts\Transactions.Contracts.csproj" />
+    <ProjectReference Include="..\..\BankIntegration\BankIntegration.Contracts\BankIntegration.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EWallet.Reconciliation.Tests" />
+  </ItemGroup>
+
+</Project>
