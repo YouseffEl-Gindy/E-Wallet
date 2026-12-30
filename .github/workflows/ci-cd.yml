@@ -1,0 +1,117 @@
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The password is new in every run, and the container is gone when the run ends.
+      - name: Start SQL Server
+        run: |
+          MSSQL_SA_PASSWORD="Aa1$(openssl rand -hex 24)"
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          export MSSQL_SA_PASSWORD
+          docker run -d --name sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2025-latest
+          echo "EWALLET_TEST_SQLSERVER=Server=127.0.0.1,1433;User ID=sa;Password=$MSSQL_SA_PASSWORD;TrustServerCertificate=True" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: dotnet build EWallet.slnx --configuration Release
+
+      - name: Wait for SQL Server
+        run: |
+          for attempt in $(seq 1 30); do
+            if docker exec sql bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P "$MSSQL_SA_PASSWORD" -Q "SELECT 1"' > /dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs sql
+          exit 1
+
+      - name: Test
+        run: dotnet test --solution EWallet.slnx --configuration Release --no-build
+
+      - name: Publish the Host
+        if: github.event_name == 'push'
+        run: dotnet publish src/Host --configuration Release --output publish -p:UseAppHost=false
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: host
+          path: publish
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Azure
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      id-token: write # OpenID Connect: Azure gives a short-lived key, so no password is stored
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: host
+          path: publish
+
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # The old version must not run any more, or it could answer the health check below for the new one.
+      - name: Stop the app
+        id: stop
+        run: az webapp stop --name "$APP" --resource-group "$GROUP"
+        env:
+          APP: ${{ vars.AZURE_WEBAPP_NAME }}
+          GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+
+      - uses: azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: publish
+
+      # Also after a failed deployment, so the app is never left switched off.
+      - name: Start the app
+        if: always() && steps.stop.outcome == 'success'
+        run: az webapp start --name "$APP" --resource-group "$GROUP"
+        env:
+          APP: ${{ vars.AZURE_WEBAPP_NAME }}
+          GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+
+      # The free app and the free database may both be asleep, so this waits up to about 6 minutes.
+      - name: Check /health
+        env:
+          HEALTH_URL: ${{ vars.AZURE_WEBAPP_URL }}/health
+        run: |
+          for attempt in $(seq 1 18); do
+            answer=$(curl --silent --max-time 60 "$HEALTH_URL" || true)
+            echo "Attempt $attempt: ${answer:0:40}"
+            if [ "$answer" = "Healthy" ]; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1

@@ -25,7 +25,7 @@ The code needs a home, an automatic check of every change, and a place to run. T
 |---|---|
 | Tool | **GitHub Actions**. |
 | CI | On every pull request: build, then run all the tests, with a SQL Server container ([TDR-015](TDR-015-testing-tools.md)). |
-| CD | After every merge to `main`, once CI has passed there: deploy the wallet, then check `/health`. |
+| CD | After every merge to `main`, once CI has passed there: stop the app, deploy the wallet, start the app, then check `/health`. Stopping it first means the old version can't answer the check. The demo is offline for a short time during each deployment. |
 | Permission to deploy | **OpenID Connect**: Azure trusts only this repository's `main` branch and gives a short-lived key for each deployment. No Azure password is stored in GitHub. |
 
 ### Hosting (Agreed)

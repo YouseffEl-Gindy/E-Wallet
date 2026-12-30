@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\BankIntegration.Contracts\BankIntegration.Contracts.csproj" />
+    <ProjectReference Include="..\..\Transactions\Transactions.Contracts\Transactions.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EWallet.BankIntegration.Tests" />
+  </ItemGroup>
+
+</Project>
