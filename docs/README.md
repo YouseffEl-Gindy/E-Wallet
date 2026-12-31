@@ -95,6 +95,7 @@ None. All the proposed details were approved too (2026-12-27).
 | 2026-12-27 | **Planned [T001](engineering/tasks/T001/task.md)** (project setup). Decided: testing tools, public repository, CI/CD, Azure free hosting as a demo, migrations at startup, `/health` without a login. | **TDR-015 and TDR-016 (new)**, TDR-001, TDR-012, PRD-007, architecture |
 | 2026-12-31 | **Planned [T002 to T023](engineering/tasks/README.md)** (top-up, withdraw, P2P, the simulator, reconciliation and the web app). Decided: the simulator runs inside the wallet app and is controlled from the admin area; workers wake up only when needed; API conventions; web app on Vercel, in English; account rules; separate staff login; rare bank errors; RC-05 no longer conflicts with RC-R5. | **TDR-017, TDR-018 and TDR-019 (new)**, PRD-001, 002, 003, 005, 006, 007, TDR-002, 003, 008, 009, 010, 012, 013, 014, 015, 016, architecture |
 | 2026-12-31 | **Planned [T024](engineering/tasks/T024/task.md)** (admin page with all transactions), done before T023. Decided: filter by phone number and status. | PRD-007, TDR-014 |
+| 2026-12-31 | **Review of [T002](engineering/tasks/T002/task.md).** Written down: a transaction's ID is a GUID, each journal entry stores its UTC time, and database triggers refuse changes to saved entries. | TDR-005, T007 |
 
 ## Glossary (short, beginner-friendly)
 

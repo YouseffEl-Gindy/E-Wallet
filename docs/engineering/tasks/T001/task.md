@@ -147,8 +147,8 @@ Run on 2026-12-30, on the developer's machine (Windows, .NET SDK 10.0.405, SQL S
 
 | Criterion | Proof | State |
 |---|---|---|
-| T001-AC-01 | Release build | Passed locally; CI not run yet |
-| T001-AC-02 | `dotnet test`: 7 test projects, each with tests | Passed locally; CI not run yet |
+| T001-AC-01 | Release build | Passed, also in CI on `main` (2026-12-30 and 2026-12-31) |
+| T001-AC-02 | `dotnet test`: 7 test projects, each with tests | Passed, also in CI on `main` (2026-12-30 and 2026-12-31) |
 | T001-AC-03 | `ModuleTests.References_only_contracts_and_shared`, `ModuleTests.Reference_to_another_implementation_is_found`, `ModuleTests.Contracts_project_with_a_reference_to_shared_is_found` (each module) | Passed |
 | T001-AC-04 | `ModuleTests.Only_the_registration_type_is_public` (each module) | Passed |
 | T001-AC-05 | `StartupTests.Startup_creates_every_module_schema` | Passed |
@@ -158,9 +158,9 @@ Run on 2026-12-30, on the developer's machine (Windows, .NET SDK 10.0.405, SQL S
 | T001-AC-09 | `StartupFailureTests.Missing_connection_string_stops_startup` | Passed |
 | T001-AC-10 | `TestDatabaseTests.Test_database_is_deleted` | Passed |
 | T001-AC-11 | Files scanned before the first push; commit uses the noreply email | Passed for the first commit; repeat before the next push |
-| T001-AC-12 | `main` requires "Build and test" and a pull request, for admins too | Set up; needs a pull request to prove it |
-| T001-AC-13 | Deploy job and `/health` check in `ci-cd.yml` | Not run; needs the first merge |
-| T001-AC-14 | OpenID Connect and managed identity; GitHub holds three IDs and no password, and the app's connection string has no password | Set up; the first deployment proves that it works |
+| T001-AC-12 | `main` requires "Build and test" and a pull request, for admins too | Passed: in pull request 2 (2026-12-30) "Build and test" failed and GitHub blocked the merge |
+| T001-AC-13 | Deploy job and `/health` check in `ci-cd.yml` | Passed: the deploy job succeeded after both merges to `main`; `/health` answered `Healthy` on 2026-12-31 |
+| T001-AC-14 | OpenID Connect and managed identity; GitHub holds three IDs and no password, and the app's connection string has no password | Passed: checked on 2026-12-31 in GitHub and in the app's settings on Azure; the deployments work without a password |
 
 Also tested: a failed migration stops the app (`StartupFailureTests.Failed_migration_stops_startup`).
 
@@ -168,6 +168,7 @@ The owner finished the Azure steps (How 19 and 20) on 2026-12-30.
 
 **Only GitHub can prove these, so `/finalize-task` must check them:** CI passes there (AC-01, AC-02), a pull request
 with a failing test can't be merged (AC-12), and the first deployment answers `Healthy` (AC-13, AC-14).
+All of them were checked after the merge. The proof of AC-12, AC-13 and AC-14 was recorded with T002.
 
 ## Review
 

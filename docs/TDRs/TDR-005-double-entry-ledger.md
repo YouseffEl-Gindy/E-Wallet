@@ -1,7 +1,7 @@
 # TDR-005: Two-Sided (Double-Entry) Ledger with Holds
 
 - **Status:** Accepted
-- **Date:** 2026-12-18 (revised 2026-12-18 after the owner's review)
+- **Date:** 2026-12-18 (revised 2026-12-18 after the owner's review, and 2026-12-31)
 - **Related:** [PRD-001](../PRDs/PRD-001-e-wallet-overview.md), [PRD-002](../PRDs/PRD-002-top-up.md), [PRD-003](../PRDs/PRD-003-withdraw.md), [PRD-004](../PRDs/PRD-004-p2p-transfer.md), [PRD-006](../PRDs/PRD-006-reconciliation.md)
 
 ## Context
@@ -56,9 +56,9 @@ A **hold** is not a money movement, so it is **not** a journal entry. It is a se
 
 | Detail | Decision |
 |---|---|
-| Structure | **Account**, **Journal entry** (one posting, linked to one wallet transaction), **Entry lines** (account, debit/credit, amount in minor units). |
+| Structure | **Account**, **Journal entry** (one posting, linked to one wallet transaction by its ID, a GUID, with the UTC time it was posted), **Entry lines** (account, debit/credit, amount in minor units). |
 | Balanced rule | The Ledger module refuses any journal entry whose debits ≠ credits. |
-| Immutability | Journal entries are append-only; corrections are new entries. |
+| Immutability | Journal entries are append-only; corrections are new entries. Database triggers refuse every update or delete of a saved entry or line. |
 | Verification | `Balance` can always be recomputed from entry lines, and `HeldAmount` from active holds. |
 
 ## Consequences

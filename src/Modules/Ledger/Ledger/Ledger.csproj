@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="EWallet.Ledger.Tests" />
+    <InternalsVisibleTo Include="EWallet.Integration.Tests" />
   </ItemGroup>
 
 </Project>

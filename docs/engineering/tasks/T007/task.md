@@ -20,7 +20,7 @@ P2P is one of the three core operations (PRD-004). It needs no bank, so it prove
 
 ## How
 
-1. **Transactions:** the `Transactions` table (wallet, type, amount, status, idempotency key, timestamps, and the recipient's wallet for P2P), with a unique index on wallet and idempotency key (TDR-006).
+1. **Transactions:** the `Transactions` table (ID, a GUID made by our code before saving, as the ledger expects since [T002](../T002/task.md); wallet, type, amount, status, idempotency key, timestamps, and the recipient's wallet for P2P), with a unique index on wallet and idempotency key (TDR-006).
 2. The limits of BR-11 in one place, used by all three operations.
 3. `POST /api/transfers` with the recipient's phone number, `amountMinor` and the `Idempotency-Key` header. The sender is always the logged-in customer, never a value in the request.
 4. Checks in the order of PRD-004 §3: the key, the recipient, the amount and the available balance. Then the transaction and the ledger entry are saved in one unit of work, following the flow in architecture §7.3.
