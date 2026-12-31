@@ -34,6 +34,7 @@
     <Project Path="tests/Integration.Tests/Integration.Tests.csproj" />
     <Project Path="tests/Ledger.Tests/Ledger.Tests.csproj" />
     <Project Path="tests/Reconciliation.Tests/Reconciliation.Tests.csproj" />
+    <Project Path="tests/Shared.Tests/Shared.Tests.csproj" />
     <Project Path="tests/Transactions.Tests/Transactions.Tests.csproj" />
     <Project Path="tests/Wallets.Tests/Wallets.Tests.csproj" />
   </Folder>

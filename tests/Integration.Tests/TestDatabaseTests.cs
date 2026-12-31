@@ -19,4 +19,11 @@ public sealed class TestDatabaseTests
 
         Assert.Equal(["0"], await TestDatabase.QueryServerAsync(countDatabase));
     }
+
+    [Fact(DisplayName = "TDR-015: cleaning up works when nothing could be created, so only the real error is shown")]
+    public async Task Cleanup_works_when_nothing_was_created()
+    {
+        await new RunningApp().DisposeAsync();
+        await new UnitOfWorkTests.Tables().DisposeAsync();
+    }
 }
