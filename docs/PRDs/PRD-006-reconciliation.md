@@ -30,7 +30,7 @@ spent the money), it is **not applied automatically**. Our status and the money 
 | RC-02 | Our transaction is **Completed / Failed**, and the bank's final status is different. | **Change our status to the bank's** and post the correcting ledger entries (§4), except when the customer has already spent the money (§2). | Agreed |
 | RC-03 | Our transaction is Pending, and the bank is still Pending. | Nothing; check again next run. | Derived |
 | RC-04 | The bank has **no record** of a request we sent. | Record a **discrepancy** for a person. Not when we marked it Failed because the bank couldn't be reached: then "no record" is what we expect, and both sides agree. | Agreed |
-| RC-05 | We are Completed / Failed, but the bank says **Pending**. | Don't change it; record a discrepancy and check again next run. | Agreed |
+| RC-05 | We are Completed / Failed, but the bank says **Pending**. | Don't change it; record a discrepancy. A person handles it, and later runs skip it (RC-R5). | Agreed |
 | RC-06 | P2P transfers are not reconciled (the bank isn't involved). | n/a | Derived |
 
 ## 4. Money corrections when a finished status changes (Agreed)

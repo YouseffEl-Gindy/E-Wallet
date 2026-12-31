@@ -1,0 +1,41 @@
+# TDR-018: API Conventions
+
+- **Status:** Accepted
+- **Date:** 2026-12-31
+- **Related:** [TDR-001](TDR-001-dotnet-backend.md), [TDR-003](TDR-003-modular-monolith.md), [TDR-006](TDR-006-idempotency-and-concurrency.md), [TDR-013](TDR-013-authentication-and-authorization.md)
+
+## Context
+
+The records fix a few answers (202 for top-up and withdraw, 200 for P2P, 409 for a repeated key), but not where endpoints live, what an error looks like, or how request forgery is stopped. Every endpoint needs the same rules.
+
+## Decision (Agreed)
+
+| Detail | Decision |
+|---|---|
+| Where endpoints live | Each module owns its endpoints, under `/api`. The Host only connects them. |
+| Error format | .NET's standard **ProblemDetails**, plus a fixed `code` that the web app reads. The text can change; the code doesn't. |
+| Request forgery (CSRF) | ASP.NET Core's built-in **antiforgery token**. One address hands out the token and works without a login, because sign-up and login need it too. |
+
+| Status | When |
+|---|---|
+| 200 / 202 | Done / accepted and Pending |
+| 400 | The input is invalid (missing field, amount outside the limits, wrong phone number format), or the antiforgery token is missing or wrong |
+| 401 | Not logged in |
+| 403 | Logged in, but this role may not do it |
+| 404 | No such wallet, or a transaction that isn't yours. The answer is the same as for one that doesn't exist |
+| 409 | Repeated idempotency key, with the original transaction's ID and status ([TDR-006](TDR-006-idempotency-and-concurrency.md)); or a phone number, national ID or branch code that is already used |
+| 422 | A business rule says no: not enough available balance, sending to yourself, identity not confirmed |
+
+**Derived, for the owner to confirm:** 401 and 403, 400 for a missing or wrong antiforgery token, and 409 for a phone number, national ID or branch code that is already used. The other rows are Agreed.
+
+## Consequences
+
+- The web app handles errors in one place, by `code`.
+- The bank's webhook doesn't use the antiforgery token: it is called by the bank, not by a browser, and is protected by its signature.
+
+## Alternatives considered
+
+| Option | Why not |
+|---|---|
+| 400 for every rejection | Logs and tools can't tell a typing mistake from a refused operation. |
+| 403 for another person's transaction | Tells the caller that the transaction exists. |

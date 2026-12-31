@@ -24,19 +24,21 @@ Approved", "answer Pending", "make the webhook fail". **(Agreed)**
 | Fail | Answers **Failed** immediately. | Agreed |
 | Pending → Approved | Answers **Pending**, then sends an **Approved** webhook after the delay. | Agreed |
 | Pending → Failed | Answers **Pending**, then sends a **Failed** webhook after the delay. | Agreed |
-| Webhook fails | Answers **Pending**, but the webhook is **never delivered** (simulates the webhook call failing). Its own record still gets a final status, so reconciliation can find it. | Agreed ("the hook API falls") |
-| Bank unavailable | Doesn't answer / returns a server error, so the worker's retries, and giving up after the last attempt, can be tested. | Agreed |
-| Change a stored status | Changes the status of a request already in the bank's records (e.g. Approved → Failed), so reconciliation's correction can be tested. | Agreed |
+| Webhook fails | Answers **Pending**, but the webhook is **never delivered** (simulates the webhook call failing). Its own record still becomes **Approved** after the delay, so reconciliation can find it. | Agreed ("the hook API falls") |
+| Bank unavailable | Answers **503** (server error) at once, to new requests and to status lookups, and records nothing. So the worker's retries, and giving up after the last attempt, can be tested. | Agreed |
+| Change a stored status | Changes the status of a request already in the bank's records (e.g. Approved → Failed), so reconciliation's correction can be tested. Only for a request that already has a final status; the new status can be Approved, Failed or Pending. It never sends a webhook. | Agreed |
 
 The list can grow; any new option is added here first.
 
 ## 4. How we choose
 
-- The simulator has a small **control API** (and its Swagger page) where we set the **current scenario**. **(Agreed)**
+- The simulator has a small **control API** where we set the **current scenario**. We use it from a **page in the admin
+  area** of the web app, and only an admin can call it. **(Agreed)**
 - The chosen scenario applies to **every following request until we change it**. If nothing has been chosen, the
   default is **Pending → Approved**. **(Agreed)**
 - The **webhook delay** is also an option we choose here (§6). **(Agreed)**
-- "Change a stored status" is a separate control call that takes a request reference and a new status. **(Agreed)**
+- "Change a stored status" is a separate control call that takes a request reference and a new status. The page lists the
+  **20 latest bank requests**, so we can pick one. **(Agreed)**
 
 ## 5. What else the simulator does
 
@@ -53,7 +55,7 @@ The list can grow; any new option is added here first.
 ## 6. Webhook delay
 
 The delay is **one of the simulator's options**: we choose it, the same way we choose the scenario. **(Agreed)**
-If we don't choose one, the default is **5 seconds**. **(Agreed)**
+If we don't choose one, the default is **5 seconds**. It can be from **0 to 300 seconds**. **(Agreed)**
 
 ## 7. Acceptance criteria
 
@@ -66,3 +68,6 @@ If we don't choose one, the default is **5 seconds**. **(Agreed)**
 | AC-BS-05 | In "Webhook fails", no webhook arrives, but the status lookup returns the final status. |
 | AC-BS-06 | The status lookup returns the bank's current status, or "not found" for an unknown reference. |
 | AC-BS-07 | With nothing chosen, a request gets Pending, then an Approved webhook after the default delay. |
+| AC-BS-08 | Only an admin can call the control API. The bank's own addresses refuse a call without the right key. |
+| AC-BS-09 | Changing the status of a request that is still Pending is refused; changing a final one sends no webhook. |
+| AC-BS-10 | A webhook delay of 0 and of 300 seconds is accepted; a negative one and 301 are refused. |

@@ -51,6 +51,8 @@ national ID number is there because it is required at sign-up ([PRD-007](PRD-007
      The transaction becomes **Completed**.
    - **Failed** → the hold is released; the money is available again. The transaction becomes **Failed**.
    - **Bank can't be reached** after all the worker's attempts → same as Failed, and the hold is released. **(Agreed)**
+   - **The bank refuses our request as invalid** (a bug on our side) → same as Failed, with the reason "technical
+     error", and the hold is released. **(Agreed)**
 8. Lost webhook or a different status at the bank → reconciliation sets our status to the bank's. **(Agreed)**
 
 The branch hands over the cash **only after the transaction is Completed**. **(Agreed)** If reconciliation later changes

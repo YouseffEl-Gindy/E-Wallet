@@ -20,7 +20,7 @@ default for .NET backends; the owner approved it for this project on 2026-12-27.
 | Cross-module atomic writes | One business operation that writes in several modules (e.g. withdraw: Transactions + Ledger + BankIntegration outbox) uses **one shared `DbConnection` and one `DbTransaction`** for the request. EF Core supports this: the contexts must share both the connection and the transaction (`Database.UseTransaction`). A small unit-of-work component in `Shared` opens the connection/transaction and hands it to each module's DbContext in the same DI scope. |
 | Locks and special SQL | Where EF's LINQ can't express what we need (update lock on the wallet's ledger account row, conditional status update "only if still Pending", claiming outbox rows), a small raw SQL statement is used inside the owning module only. |
 | Execution strategy | SQL Server retrying execution strategy; each unit of work (whole transaction) runs inside it ([TDR-009](TDR-009-retry-and-fault-tolerance.md) §8). |
-| Bank simulator | Its own DbContext against its own database. |
+| Bank simulator | Its own DbContext and migrations, in the schema `bank_simulator` ([TDR-017](TDR-017-bank-simulator-inside-the-wallet-app.md)). It never takes part in the wallet's shared transaction. |
 
 ## Consequences
 
