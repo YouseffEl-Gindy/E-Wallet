@@ -34,7 +34,10 @@ operational cost of microservices (network calls between services, distributed t
 4. Modules call each other **in-process** (a normal method call through the contract), never over HTTP.
 5. When one business operation must write to several modules atomically (e.g. withdraw = transaction + ledger reserve
    + outbox), all modules take part in **one shared database transaction** ([TDR-012](TDR-012-data-access-ef-core.md)).
-6. **One host** (the ASP.NET Core app) wires up all modules, exposes the HTTP API and runs the background workers.
+6. **One host** (the ASP.NET Core app) wires up all modules, exposes the HTTP API and runs the background workers. Each
+   module owns its endpoints ([TDR-018](TDR-018-api-conventions.md)).
+7. No module may reference the **BankSimulator** project, and it references no module
+   ([TDR-017](TDR-017-bank-simulator-inside-the-wallet-app.md)).
 
 ### Solution layout (Agreed, folders only, created when coding starts)
 
@@ -49,8 +52,8 @@ src/
     BankIntegration/  BankIntegration.Contracts/  BankIntegration/
     Reconciliation/   Reconciliation.Contracts/   Reconciliation/
   Shared/                       Small shared building blocks only (e.g. unit of work, Money type)
-  BankSimulator/                Separate ASP.NET Core app (external system, see TDR-010)
-  WebApp/                       The web app: customer and admin areas (see TDR-014)
+  BankSimulator/                The simulated bank. Runs inside the Host, called by HTTP only (see TDR-017)
+  WebApp/                       The web app: customer, branch and admin areas (see TDR-014, TDR-019)
 tests/
   <one test project per module> + integration tests for the host
 ```

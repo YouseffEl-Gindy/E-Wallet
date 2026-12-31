@@ -1,6 +1,6 @@
 # TDR-010: Bank Simulator and Asynchronous Results via Webhook
 
-- **Status:** Accepted
+- **Status:** Accepted. The rows Form, Storage and Protecting the control API are superseded by [TDR-017](TDR-017-bank-simulator-inside-the-wallet-app.md)
 - **Date:** 2026-12-18 (revised 2026-12-18 after the owner's review)
 - **Related:** [PRD-005](../PRDs/PRD-005-bank-simulator.md), [TDR-007](TDR-007-transactional-outbox.md), [TDR-009](TDR-009-retry-and-fault-tolerance.md), [TDR-011](TDR-011-reconciliation-job.md)
 
@@ -21,15 +21,15 @@ simulator itself or by the request's content. Final results for Pending requests
 
 | Detail | Decision |
 |---|---|
-| Form | A **separate small ASP.NET Core app** (`BankSimulator`), its own process, in the same solution, so the HTTP calls, timeouts and lost webhooks are real. |
-| Storage | Its **own SQL Server database**: the bank's records (requests, statuses, scheduled webhooks, current scenario) are independent of ours and survive restarts. |
+| Form (**superseded by TDR-017**) | A **separate small ASP.NET Core app** (`BankSimulator`), its own process, in the same solution, so the HTTP calls, timeouts and lost webhooks are real. |
+| Storage (**superseded by TDR-017**) | Its **own SQL Server database**: the bank's records (requests, statuses, scheduled webhooks, current scenario) are independent of ours and survive restarts. |
 | Wallet side | An `IBankClient` contract inside BankIntegration. Today it calls the simulator; later a real bank. The wallet never knows it's a simulator. |
-| Scenario control | A **control API** on the simulator (visible in its Swagger page) to set the **current scenario**: Approve, Fail, Pending→Approved, Pending→Failed, Webhook fails, Bank unavailable ([PRD-005 §3](../PRDs/PRD-005-bank-simulator.md)). It applies until changed. The default is Pending→Approved. (Both Agreed.) |
+| Scenario control | A **control API** on the simulator, used from a page in the admin area ([TDR-017](TDR-017-bank-simulator-inside-the-wallet-app.md)), to set the **current scenario**: Approve, Fail, Pending→Approved, Pending→Failed, Webhook fails, Bank unavailable ([PRD-005 §3](../PRDs/PRD-005-bank-simulator.md)). It applies until changed. The default is Pending→Approved. (Both Agreed.) |
 | Status change control | A control call to change a stored request's status (for testing reconciliation corrections). |
-| Delayed webhook | When it answers Pending, the simulator saves a "webhook due at" time; its own `BackgroundService` + `PeriodicTimer` sends due webhooks ([TDR-008](TDR-008-background-worker-technology.md)). The delay is one of the options we choose through the control API; the default is 5 seconds (Agreed). |
-| "Webhook fails" scenario | The final status is saved in the bank's records, but no webhook is sent. Reconciliation must find it. |
+| Delayed webhook | When it answers Pending, the simulator saves a "webhook due at" time; its own `BackgroundService` sends due webhooks ([TDR-008](TDR-008-background-worker-technology.md)). The delay is one of the options we choose through the control API; the default is 5 seconds, and it can be 0 to 300 (Agreed). |
+| "Webhook fails" scenario | The bank's record becomes Approved after the delay, but no webhook is sent. Reconciliation must find it. |
 | Webhook delivery attempts | Each webhook is tried **once**. Lost webhooks are recovered by reconciliation. |
-| Protecting the control API | Available only in development / test environments, never in a real deployment. |
+| Protecting the control API (**superseded by TDR-017**) | Available only in development / test environments, never in a real deployment. |
 
 ### Contract between wallet and simulator (Agreed, endpoint shapes only)
 
@@ -51,6 +51,8 @@ simulator itself or by the request's content. Final results for Pending requests
    only changes a transaction that is still **Pending**.
 4. Answer **2xx only after** saving. A webhook for an already-finished transaction changes nothing and returns 2xx.
    If it contradicts our status, the next reconciliation run will make us match the bank ([TDR-011](TDR-011-reconciliation-job.md)).
+5. A correctly signed webhook with a **reference we don't know** is stored, an error is logged, nothing changes, and we
+   answer 200. Each webhook is sent once, so an error answer would help nobody.
 
 ### Duplicate detection at the bank (Agreed)
 A **unique index on `reference`** in the simulator. A repeated create request returns the existing record, and is
@@ -60,7 +62,7 @@ never processed twice. This makes the worker's at-least-once delivery safe.
 
 - Every failure path (decline, pending, lost webhook, outage, changed record) can be produced on demand and tested.
 - Swapping in a real bank later means a new `IBankClient` implementation and webhook mapping; the control API disappears.
-- One more app and database to run locally.
+- One more project in the solution; it runs inside the wallet app ([TDR-017](TDR-017-bank-simulator-inside-the-wallet-app.md)).
 
 ## Alternatives considered
 

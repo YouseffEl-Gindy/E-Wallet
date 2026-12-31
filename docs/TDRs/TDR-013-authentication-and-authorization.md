@@ -23,14 +23,16 @@ Three kinds of callers use the e-wallet: customers, branches and admins. We need
 | Detail | Decision |
 |---|---|
 | Library | **ASP.NET Core Identity**, which is part of .NET. It handles users, password hashing and roles, so we don't write security code ourselves. |
-| User name | The phone number, saved in one standard form, so the same number written in two ways can't create two accounts. The national ID number also has a unique index. |
-| Login session | A **cookie**. Microsoft recommends cookies for browser apps, because the browser handles them without exposing them to JavaScript. |
-| Request forgery | Because the browser sends cookies by itself, requests that change something need anti-forgery (CSRF) protection. |
-| Password guessing | The account is locked for a while after several wrong passwords. |
+| User name | The phone number, saved in one standard form, so the same number written in two ways can't create two accounts. The national ID number also has a unique index. The accepted formats are in PRD-007 (AU-08, AU-09). |
+| Login session | A **cookie**. Microsoft recommends cookies for browser apps, because the browser handles them without exposing them to JavaScript. It ends after 8 hours without use. |
+| Request forgery | Because the browser sends cookies by itself, requests that change something need anti-forgery (CSRF) protection: ASP.NET Core's built-in token ([TDR-018](TDR-018-api-conventions.md)). |
+| Password guessing | The account is locked for 15 minutes after 5 wrong passwords. |
+| Password rule | At least 8 characters, with no other rule. |
+| Two logins | One for customers (phone number) and one for staff (branch code or admin user name). Each accepts only its own roles. |
 | Roles | `Customer`, `Branch`, `Admin`. Every endpoint says which role it allows. |
 | Own data only | Role checks are not enough: the wallet is always taken from the logged-in customer, never from an ID sent in the request. |
 | Branch credential | One per branch, stored only as a hash, and it can be cancelled. It is a **branch login** for the branch area of the web app: a branch code and a password, created by an admin. |
-| First admin | Created when the system is set up, with the password coming from configuration, never written in the code. Nobody can sign up as an admin. |
+| First admin | Created when the system is set up, with the user name and the password coming from configuration, never written in the code. Nobody can sign up as an admin. |
 | Bank webhook | Not a user. It is protected by its signature ([TDR-010](TDR-010-bank-simulator-and-webhooks.md)). |
 | National ID number | Personal data: returned only to those allowed in PRD-007 §3, and never written to logs. |
 

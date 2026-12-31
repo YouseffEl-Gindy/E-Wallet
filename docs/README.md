@@ -14,7 +14,7 @@ each customer their wallet balance. Customers sign up and use it in a web app. S
 | [`PRDs/`](PRDs/README.md) | **Product Requirement Documents**: business rules, what the product does, and how each operation behaves. |
 | [`TDRs/`](TDRs/README.md) | **Technical Decision Records**: every technical decision, the reason for it, and the alternatives we rejected. |
 | [`engineering/`](engineering/architecture.md) | **Architecture**: C4 diagrams (Context → Container → Component), modules, main flows, failure handling. |
-| `engineering/tasks/` | **Tasks**: one folder per task (`T001/task.md`, `T002/task.md`...). Created by the first planned task. |
+| `engineering/tasks/` | **Tasks**: one folder per task (`T001/task.md`, `T002/task.md`...). The plan and its order: [tasks/README.md](engineering/tasks/README.md). |
 
 ## How we work on a task
 
@@ -93,6 +93,8 @@ None. All the proposed details were approved too (2026-12-27).
 | 2026-12-27 | **Owner approved** the proposals for OQ-26 to OQ-30. No open questions left. | PRD-001, 002, 003, 006, 007, TDR-009, 011, 013, 014, architecture |
 | 2026-12-27 | **Owner approved all the remaining Proposed details.** They are now Agreed. | All |
 | 2026-12-27 | **Planned [T001](engineering/tasks/T001/task.md)** (project setup). Decided: testing tools, public repository, CI/CD, Azure free hosting as a demo, migrations at startup, `/health` without a login. | **TDR-015 and TDR-016 (new)**, TDR-001, TDR-012, PRD-007, architecture |
+| 2026-12-31 | **Planned [T002 to T023](engineering/tasks/README.md)** (top-up, withdraw, P2P, the simulator, reconciliation and the web app). Decided: the simulator runs inside the wallet app and is controlled from the admin area; workers wake up only when needed; API conventions; web app on Vercel, in English; account rules; separate staff login; rare bank errors; RC-05 no longer conflicts with RC-R5. | **TDR-017, TDR-018 and TDR-019 (new)**, PRD-001, 002, 003, 005, 006, 007, TDR-002, 003, 008, 009, 010, 012, 013, 014, 015, 016, architecture |
+| 2026-12-31 | **Planned [T024](engineering/tasks/T024/task.md)** (admin page with all transactions), done before T023. Decided: filter by phone number and status. | PRD-007, TDR-014 |
 
 ## Glossary (short, beginner-friendly)
 

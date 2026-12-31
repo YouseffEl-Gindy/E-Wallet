@@ -14,7 +14,7 @@ must be saved all together or not at all.
 | Detail | Decision | Tag |
 |---|---|---|
 | Database engine | **SQL Server** | Agreed |
-| Databases | **One database for the wallet** (all modules) and **a separate database for the bank simulator**, because it is a different system (see [TDR-010](TDR-010-bank-simulator-and-webhooks.md)). | Agreed |
+| Databases | **One database**. The bank simulator has its own schema in it, `bank_simulator`, which no wallet module may use (changed on 2026-12-31, see [TDR-017](TDR-017-bank-simulator-inside-the-wallet-app.md)). | Agreed |
 | Module separation inside the wallet DB | **One schema per module** (e.g. `identity`, `wallets`, `transactions`, `ledger`, `bank`, `reconciliation`). A module only reads and writes its own schema. | Agreed ([TDR-003](TDR-003-modular-monolith.md)) |
 | Cross-module foreign keys | None. Modules refer to each other's data by ID only, so module boundaries stay clean. | Agreed |
 | SQL Server features we rely on | Transactions (all-or-nothing writes), **unique indexes** (idempotency keys, see [TDR-006](TDR-006-idempotency-and-concurrency.md)), `CHECK` constraints (available balance never negative, see [TDR-005](TDR-005-double-entry-ledger.md)), row locks. | Agreed |

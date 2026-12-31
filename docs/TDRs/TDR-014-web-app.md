@@ -17,9 +17,12 @@ and the admin in it.
 | Technology | **Next.js (App Router), React, TypeScript (strict), Tailwind CSS**. The owner didn't name one for this project; this comes from the owner's coding conventions. | Agreed |
 | Business rules | None in the web app. It shows data and calls the API; the API checks everything again (role, limits, balance). Hiding a button is not security. | Agreed |
 | Money | The API sends and receives whole minor units. The web app only formats them for display ([TDR-004](TDR-004-money-as-integer-minor-units.md)). | Agreed |
-| Status of a Pending operation | The open page asks the API for the status every few seconds, until it is Completed or Failed. | Agreed |
+| Status of a Pending operation | The open page asks the API for the status every **3 seconds**, until it is Completed or Failed. | Agreed |
 | Idempotency key | The page creates the key when the customer or employee opens the form, so a double click sends the same key twice and only one is accepted. | Agreed |
 | Branch area | Top-up, withdraw with the ID check, and the live status of the operation. | Agreed |
+| Admin area | Branches, corrections, discrepancies, all transactions (view only), and the simulator's controls. | Agreed |
+| Language | English only. | Agreed |
+| Hosting and tools | Vercel, npm and Node.js LTS: [TDR-019](TDR-019-web-app-hosting-and-tools.md). | Agreed |
 
 ## Consequences
 

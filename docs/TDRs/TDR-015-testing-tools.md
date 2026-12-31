@@ -17,6 +17,8 @@ Every feature needs automated tests (TDR-001), but no record said which tools to
 | Development data | Tests never use the development database or a deployed one. | Derived (tests create and delete their own) |
 | Tests through HTTP | Microsoft's `Microsoft.AspNetCore.Mvc.Testing` package, which starts the real app inside the test. | Derived (part of ASP.NET Core) |
 | Module boundaries | A test checks the project references, so a module that references another module's implementation fails CI. It is our own small test, with no extra library. | Derived (TDR-003 rule 2) |
+| Web app | **Vitest** and **React Testing Library**: component tests with a fake API, run in CI on every pull request. | Agreed |
+| The full path in a real browser | Tried by hand on the demo. | Agreed |
 
 ## Consequences
 
@@ -30,3 +32,4 @@ Every feature needs automated tests (TDR-001), but no record said which tools to
 | MSTest | Microsoft's own framework, but the owner chose xUnit. |
 | SQLite for local tests | It doesn't lock rows like SQL Server, so money tests could pass locally and be wrong. |
 | EF Core in-memory database | No constraints, locks or real transactions. |
+| Playwright for the web app | Stronger proof, but slower CI and more to maintain. |

@@ -24,15 +24,18 @@ A TDR can be *Accepted* overall while some details inside it are *Proposed*; eac
 | [TDR-005](TDR-005-double-entry-ledger.md) | Two-sided (double-entry) ledger with holds; wallet = company liability, company bank account = asset | Accepted |
 | [TDR-006](TDR-006-idempotency-and-concurrency.md) | Idempotency keys + concurrency control (holds, per-account lock) | Accepted |
 | [TDR-007](TDR-007-transactional-outbox.md) | Transactional outbox for all bank requests | Accepted |
-| [TDR-008](TDR-008-background-worker-technology.md) | Worker technology: .NET `BackgroundService` + `PeriodicTimer`, outbox table as the queue, no broker | Accepted |
+| [TDR-008](TDR-008-background-worker-technology.md) | Worker technology: .NET `BackgroundService`, woken only when needed; outbox table as the queue, no broker | Accepted |
 | [TDR-009](TDR-009-retry-and-fault-tolerance.md) | Retry and fault tolerance for bank communication | Accepted |
-| [TDR-010](TDR-010-bank-simulator-and-webhooks.md) | Bank simulator (answers chosen by us), async results via webhook | Accepted |
+| [TDR-010](TDR-010-bank-simulator-and-webhooks.md) | Bank simulator (answers chosen by us), async results via webhook | Accepted; form, storage and control access superseded by TDR-017 |
 | [TDR-011](TDR-011-reconciliation-job.md) | Reconciliation job: our status follows the bank's | Accepted |
 | [TDR-012](TDR-012-data-access-ef-core.md) | Data access with EF Core, one DbContext per module | Accepted |
 | [TDR-013](TDR-013-authentication-and-authorization.md) | Authentication and authorization: phone number login, roles, branch credentials | Accepted |
 | [TDR-014](TDR-014-web-app.md) | One web app for customers, branches and admins | Accepted |
 | [TDR-015](TDR-015-testing-tools.md) | Testing tools: xUnit v3, real SQL Server for integration tests | Accepted |
 | [TDR-016](TDR-016-repository-ci-and-hosting.md) | Public GitHub repository, GitHub Actions for CI/CD, Azure free hosting as a demo | Accepted |
+| [TDR-017](TDR-017-bank-simulator-inside-the-wallet-app.md) | The bank simulator runs inside the wallet app, called by real HTTP, with its own schema | Accepted |
+| [TDR-018](TDR-018-api-conventions.md) | API conventions: endpoints per module, ProblemDetails with a code, antiforgery token | Accepted |
+| [TDR-019](TDR-019-web-app-hosting-and-tools.md) | Web app on Vercel, one address for the browser, npm | Accepted |
 
 ## Template for new TDRs
 

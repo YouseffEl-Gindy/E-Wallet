@@ -32,6 +32,8 @@ As a customer, I go to a company branch with cash and ask them to put it in my w
    - **Approved** → the wallet is credited, and the transaction becomes **Completed**.
    - **Failed** → nothing is credited, and the transaction becomes **Failed**.
    - **Bank can't be reached** after all the worker's attempts → the transaction becomes **Failed**. **(Agreed)**
+   - **The bank refuses our request as invalid** (a bug on our side) → the transaction becomes **Failed** at once, with
+     the reason "technical error". **(Agreed)**
 8. If the webhook is lost, or the bank's record later differs from ours, **reconciliation** sets our status to the
    bank's ([PRD-006](PRD-006-reconciliation.md)). **(Agreed)**
 

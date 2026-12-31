@@ -48,7 +48,7 @@ What the customer can do with the wallet:
 | Sign up, log in, get a wallet | Customer, in the app (not at a branch) | Agreed | [PRD-007](PRD-007-accounts-and-web-app.md) |
 | View a transaction's status | Customer / branch | Agreed | §5 |
 | View balance (total, held, available) | Customer | Derived (needed by the holds rule BR-05; confirm) | |
-| View transaction history | Customer | Agreed | |
+| View transaction history | Customer | Agreed | Own top-ups, withdrawals and transfers, including received ones, with the other person's phone number; newest first, 20 at a time |
 
 ## 4. Business rules that apply to every operation
 

@@ -1,7 +1,7 @@
 # E-Wallet: Architecture
 
 - **Status:** Approved by the owner (2026-12-27)
-- **Date:** 2026-12-18 (revised 2026-12-27; see [review log](../README.md#review-log))
+- **Date:** 2026-12-18 (revised 2026-12-31; see [review log](../README.md#review-log))
 - **Style:** Modular monolith (**Agreed**, [TDR-003](../TDRs/TDR-003-modular-monolith.md))
 - **Model:** C4: Level 1 Context → Level 2 Containers → Level 3 Components. Level 4 (code) comes with the implementation.
 
@@ -71,45 +71,42 @@ flowchart LR
 ```mermaid
 flowchart TB
     users["👤 Customer, Branch, Admin<br/>(browser)"]
-    tester["🧪 Tester / developer"]
 
     subgraph walletSys["E-Wallet System"]
         web["🟦 Web App<br/><i>Next.js</i><br/>One app: customer, branch<br/>and admin areas"]
-        api["🟦 Wallet Host<br/><i>ASP.NET Core, .NET</i><br/>HTTP API + all modules +<br/>background workers<br/>(OutboxDispatcher, ReconciliationJob)"]
-        walletDb[("🗄 Wallet DB<br/><i>SQL Server</i><br/>One schema per module")]
-    end
-
-    subgraph bankSys["Bank (external, simulated)"]
-        sim["⬜ Bank Simulator<br/><i>ASP.NET Core, .NET</i><br/>Answers per chosen scenario,<br/>delayed webhooks"]
-        simDb[("🗄 Bank Simulator DB<br/><i>SQL Server</i><br/>The bank's records")]
+        subgraph process["One process (Azure App Service)"]
+            api["🟦 Wallet Host<br/><i>ASP.NET Core, .NET</i><br/>HTTP API + all modules +<br/>background workers<br/>(OutboxDispatcher, ReconciliationJob)"]
+            sim["⬜ Bank Simulator (plays the external bank)<br/><i>ASP.NET Core, .NET</i><br/>Answers per chosen scenario,<br/>delayed webhooks"]
+        end
+        walletDb[("🗄 Wallet DB<br/><i>SQL Server</i><br/>One schema per module, and<br/>bank_simulator for the bank's records")]
     end
 
     users -- "HTTPS" --> web
     web -- "HTTPS / JSON" --> api
     api -- "EF Core / SQL" --> walletDb
-    api -- "HTTPS: create request,<br/>get status" --> sim
+    api -- "HTTPS + secret key:<br/>create request, get status" --> sim
     sim -- "HTTPS webhook<br/>(HMAC signed)" --> api
-    sim -- "EF Core / SQL" --> simDb
-    tester -- "Control API: set scenario,<br/>change stored status" --> sim
+    sim -- "EF Core / SQL<br/>(own schema only)" --> walletDb
+    web -- "Control API (admin only):<br/>set scenario, change stored status" --> sim
 ```
 
 | Container | Technology | Responsibility | Source |
 |---|---|---|---|
-| Web App | Next.js, React, TypeScript, Tailwind | One app with a customer area, a branch area and an admin area. Has no business rules of its own; it only calls the API. | TDR-014 |
+| Web App | Next.js, React, TypeScript, Tailwind | One app with a customer area, a branch area and an admin area. Has no business rules of its own; it only calls the API. | TDR-014, TDR-019 |
 | Wallet Host | ASP.NET Core (.NET 10) | The modular monolith: HTTP API for branches and customers, all modules, background workers. One process. | TDR-001, TDR-003, TDR-008 |
 | Wallet DB | SQL Server | All wallet data; one schema per module; the outbox lives here too. | TDR-002 |
-| Bank Simulator | ASP.NET Core | Plays the bank. **Answers according to the scenario we choose** through its control API; sends delayed webhooks; answers status lookups. | TDR-010 |
-| Bank Simulator DB | SQL Server (separate DB) | The bank's records (requests, statuses, scheduled webhooks, current scenario). | TDR-010 |
+| Bank Simulator | ASP.NET Core, its own project, running inside the Wallet Host process | Plays the bank. **Answers according to the scenario we choose** through its control API; sends delayed webhooks; answers status lookups. Its records (requests, statuses, scheduled webhooks, current scenario) are in the schema `bank_simulator`. The wallet reaches it by HTTP only. | TDR-010, TDR-017 |
 
 ### 4.1 Deployment (demo)
 
 | Piece | Where it runs |
 |---|---|
-| Wallet Host | Azure App Service, Free plan. It sleeps after 20 minutes without requests, and the background workers stop with it until the next request. |
+| Web App | Vercel, free plan. It passes every `/api` call through to the Wallet Host. |
+| Wallet Host, with the Bank Simulator inside | Azure App Service, Free plan. It sleeps after 20 minutes without requests, and the background workers stop with it until the next request. |
 | Wallet DB | Azure SQL Database, free offer. The Host logs in with a managed identity, with no password. |
-| Delivery | GitHub Actions tests every pull request, and deploys after every merge to `main`. |
+| Delivery | GitHub Actions tests every pull request, and deploys the Wallet Host after every merge to `main`. Vercel publishes the web app after the same merge. |
 
-The bank simulator and the web app aren't deployed yet; that is decided in their own tasks. Limits and reasons: [TDR-016](../TDRs/TDR-016-repository-ci-and-hosting.md).
+The simulator is added by T011 and the web app by T009. Limits and reasons: [TDR-016](../TDRs/TDR-016-repository-ci-and-hosting.md), [TDR-017](../TDRs/TDR-017-bank-simulator-inside-the-wallet-app.md), [TDR-019](../TDRs/TDR-019-web-app-hosting-and-tools.md).
 
 ---
 
@@ -121,7 +118,7 @@ flowchart TB
     bankExt["Bank Simulator"]
 
     subgraph host["Wallet Host (ASP.NET Core)"]
-        httpApi["HTTP API endpoints<br/>branch: top-up, withdraw<br/>customer: P2P, status, balance<br/>admin area"]
+        httpApi["HTTP API endpoints (each module owns its own)<br/>branch: top-up, withdraw<br/>customer: P2P, status, balance<br/>admin area"]
         webhookEp["Webhook endpoint<br/>(in BankIntegration)"]
 
         subgraph modules["Modules (talk only via Contracts)"]
@@ -165,7 +162,7 @@ flowchart TB
 | **Transactions** | `transactions` → Transactions (wallet, type, amount, status, failure reason, idempotency key, branch ID, identity confirmed, bank reference, timestamps) | Start top-up / withdraw / P2P, get status/history, **ApplyBankResult**, **CorrectToBankStatus** | Wallets, Ledger, BankIntegration |
 | **Ledger** | `ledger` → Accounts (Balance, HeldAmount), Holds, JournalEntries, EntryLines | Place / capture / release a hold, post a balanced journal entry, get balance / held / available | (none) |
 | **BankIntegration** | `bank` → OutboxMessages, ReceivedWebhooks | Enqueue a bank request (in the caller's transaction), get bank status | Transactions (ApplyBankResult) |
-| **Reconciliation** | `reconciliation` → Runs, Corrections, Discrepancies | (none needed by others yet) | Transactions, BankIntegration |
+| **Reconciliation** | `reconciliation` → Runs, Corrections, Discrepancies | Lists of corrections and discrepancies for the admin area, mark them as handled | Transactions, BankIntegration |
 
 Transactions ↔ BankIntegration call each other; each references only the other's **Contracts** project, so there is no
 project-reference cycle.
@@ -174,9 +171,9 @@ project-reference cycle.
 
 | Worker | Module | Technology | Does |
 |---|---|---|---|
-| OutboxDispatcher | BankIntegration | `BackgroundService` + `PeriodicTimer` | Sends due outbox messages to the bank one by one; up to 5 attempts, then Failed (TDR-008, TDR-009). |
+| OutboxDispatcher | BankIntegration | `BackgroundService`, woken when needed | Sends due outbox messages to the bank one by one; up to 5 attempts, then Failed (TDR-008, TDR-009). |
 | ReconciliationJob | Reconciliation | `BackgroundService` + `PeriodicTimer` | Resolves stuck Pending transactions; corrects finished ones to the bank's status (TDR-011). |
-| WebhookSender (in Bank Simulator) | n/a | `BackgroundService` + `PeriodicTimer` | Sends delayed webhooks, unless the scenario is "Webhook fails" (TDR-010). |
+| WebhookSender (in Bank Simulator) | n/a | `BackgroundService`, woken when needed | Sends delayed webhooks, unless the scenario is "Webhook fails" (TDR-010). |
 
 ---
 
@@ -325,6 +322,8 @@ sequenceDiagram
 | Bank's record changes after we finished (scenario "Change a stored status") | Reconciliation changes our status to the bank's and posts correcting entries. | TDR-011 |
 | Webhook delivered twice, or webhook + reconciliation at the same time | Only the first changes the still-Pending transaction. | P6 |
 | Forged webhook | Rejected: HMAC signature check fails. | TDR-010 |
+| Signed webhook with a reference we don't know | Stored and logged as an error; nothing changes; answered 200. | TDR-010 |
+| The bank refuses our request as invalid (HTTP 4xx) | Failed at once with the reason "technical error"; any hold is released; the message is Abandoned; an error is logged. | TDR-009 |
 | Same request sent twice (same idempotency key) | The second is rejected by the unique index. | TDR-006 |
 | Two debits on the same wallet at the same moment | Serialized by the account row lock; the second sees the reduced available balance. | TDR-006 |
 | A bug tries to overspend | `CHECK (Balance − HeldAmount ≥ 0)` refuses it; the transaction rolls back. | TDR-005 |
@@ -352,7 +351,7 @@ These span several modules, so they use the shared connection + transaction unit
 
 | Change | How the design allows it |
 |---|---|
-| Real bank instead of the simulator | New `IBankClient` implementation + webhook mapping in BankIntegration; the control API goes away. |
+| Real bank instead of the simulator | New `IBankClient` implementation + webhook mapping in BankIntegration; the simulator project, its control API and its admin page go away. |
 | Message broker | The OutboxDispatcher publishes to the broker instead of calling the bank; the outbox stays. |
 | Several API instances | Claim outbox rows with `UPDLOCK, READPAST`, or move the workers to a separate Worker process (TDR-008). |
 | Bill / merchant payments | A new use case in Transactions with its own ledger postings; out of scope now. |
@@ -379,4 +378,7 @@ These span several modules, so they use the shared connection + transaction unit
 | Web app | [TDR-014](../TDRs/TDR-014-web-app.md) |
 | Testing tools | [TDR-015](../TDRs/TDR-015-testing-tools.md) |
 | Repository, CI/CD, hosting | [TDR-016](../TDRs/TDR-016-repository-ci-and-hosting.md) |
+| Bank simulator inside the wallet app | [TDR-017](../TDRs/TDR-017-bank-simulator-inside-the-wallet-app.md) |
+| API conventions | [TDR-018](../TDRs/TDR-018-api-conventions.md) |
+| Web app hosting and tools | [TDR-019](../TDRs/TDR-019-web-app-hosting-and-tools.md) |
 | Open questions | [docs/README.md](../README.md#open-questions) |

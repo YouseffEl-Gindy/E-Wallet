@@ -26,7 +26,7 @@ retry forever, because a customer is waiting for the result.
 |---|---|---|
 | Technical (transient) | Connection refused, timeout, HTTP 5xx, HTTP 429 | Retry later, up to the limit in point 3. The transaction stays Pending meanwhile. |
 | Business answer from the bank | Bank answers **Failed** (declined) | **Not retried.** The transaction becomes Failed (Agreed). Reconciliation can still change it if the bank's record later says otherwise. |
-| Bad request from us | HTTP 4xx other than 429 | Not retried (retrying can't fix it). The transaction becomes Failed at once, and an error is logged because it means a bug on our side. |
+| Bad request from us | HTTP 4xx other than 429 | Not retried (retrying can't fix it). The transaction becomes Failed at once with the reason "technical error", any hold is released, the outbox message is marked **Abandoned**, and an error is logged because it means a bug on our side. |
 
 **2. Retry schedule: exponential backoff.** Waits grow after each failed attempt:
 5 s, 10 s, 20 s, 40 s. The attempt count, next attempt time and last error are saved on the
