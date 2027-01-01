@@ -30,6 +30,7 @@ builder.Services.AddHealthChecks().Add(new("database", new DatabaseHealthCheck(c
 var app = builder.Build();
 
 await app.Services.MigrateModuleDatabasesAsync();
+await app.Services.CreateFirstAdminAsync();
 
 app.UseApiErrors();
 app.UseAuthentication();

@@ -13,38 +13,64 @@ public sealed class ApiProtectionTests(RunningApp app) : IClassFixture<RunningAp
 
     private const string Customer = """{"phoneNumber": "01012345678", "nationalId": "29901011234567", "password": "abcdefgh"}""";
 
+    // The list in AC-AU-04 (PRD-007). Add an endpoint here only if it is on that list.
+    private static readonly string[] _open =
+        ["GET /api/antiforgery", "GET /health", "POST /api/customers", "POST /api/login", "POST /api/staff/login"];
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact(DisplayName = "T005-AC-04: every endpoint refuses a request without a login, except the ones on the list in AC-AU-04")]
     public async Task Only_the_listed_endpoints_are_open()
     {
-        // The list in AC-AU-04 (PRD-007). Add an endpoint here only if it is on that list.
-        string[] listed = ["GET /api/antiforgery", "GET /health", "POST /api/customers", "POST /api/login"];
-        await using var scope = app.CreateScope();
-        var endpoints = scope.ServiceProvider.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["GET"])
-                .Select(method => (Method: method, Address: "/" + endpoint.RoutePattern.RawText!.TrimStart('/'))));
         using var browser = app.CreateBrowser();
         var open = new List<string>();
         var closed = new List<string>();
 
-        foreach (var (method, address) in endpoints)
+        foreach (var (method, address) in FindEndpoints())
         {
-            using var request = new HttpRequestMessage(new(method), address);
-            if (method != "GET")
-            {
-                request.Content = Json("{}");
-            }
-
-            var answer = await browser.SendAsync(request, Cancellation);
+            var answer = await CallAsync(browser, method, address);
             var refused = answer.StatusCode == HttpStatusCode.Unauthorized
                 && (await answer.Content.ReadAsStringAsync(Cancellation)).Contains("\"code\":\"unauthorized\"");
             (refused ? closed : open).Add($"{method} {address}");
         }
 
-        Assert.Equal(listed, open.Order(StringComparer.Ordinal));
+        Assert.Equal(_open, open.Order(StringComparer.Ordinal));
         Assert.Contains("GET /api/me", closed);
         Assert.Contains("POST /api/logout", closed);
+    }
+
+    // These lists are PRD-007 §3, "Who can do what". The admin's has nothing that changes a balance.
+    [Theory(DisplayName = "T006-AC-07, AC-09, AC-10: each role reaches only its own endpoints, and gets 403 on all the others")]
+    [InlineData("Customer")]
+    [InlineData("Branch", "POST /api/branch/customer-lookup")]
+    [InlineData("Admin", "GET /api/branches", "POST /api/branches", "POST /api/branches/{code}/disable")]
+    public async Task Each_role_reaches_only_its_own_endpoints(string role, params string[] own)
+    {
+        using var browser = role switch
+        {
+            "Customer" => (await app.CreateCustomerAsync()).Browser,
+            "Branch" => (await app.CreateBranchAsync()).Browser,
+            _ => await app.CreateAdminAsync(),
+        };
+        string[] forEveryone = [.. _open, "GET /api/me"];
+        var reached = new List<string>();
+
+        // The logout would end the session, and it is for every role.
+        foreach (var (method, address) in FindEndpoints().Where(endpoint => endpoint.Address != "/api/logout"))
+        {
+            var answer = await CallAsync(browser, method, address);
+            Assert.NotEqual(HttpStatusCode.Unauthorized, answer.StatusCode);
+            if (answer.StatusCode == HttpStatusCode.Forbidden)
+            {
+                await Problem.AssertAsync(answer, HttpStatusCode.Forbidden, "forbidden");
+            }
+            else
+            {
+                reached.Add($"{method} {address}");
+            }
+        }
+
+        Assert.Equal(own, reached.Except(forEveryone).Order(StringComparer.Ordinal));
     }
 
     [Theory(DisplayName = "T005-AC-05: a request that changes something without a valid antiforgery token is refused with 400 and changes nothing")]
@@ -131,6 +157,20 @@ public sealed class ApiProtectionTests(RunningApp app) : IClassFixture<RunningAp
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private List<(string Method, string Address)> FindEndpoints()
+    {
+        using var scope = app.CreateScope();
+        return [.. scope.ServiceProvider.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["GET"])
+                .Select(method => (method, "/" + endpoint.RoutePattern.RawText!.Trim('/'))))];
+    }
+
+    private static async Task<HttpResponseMessage> CallAsync(HttpClient browser, string method, string address)
+    {
+        using var request = new HttpRequestMessage(new(method), address) { Content = method == "GET" ? null : Json("{}") };
+        return await browser.SendAsync(request, Cancellation);
     }
 
     private static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");

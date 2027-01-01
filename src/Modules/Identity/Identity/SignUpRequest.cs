@@ -5,8 +5,6 @@ namespace EWallet.Identity;
 /// <summary>What a new customer fills in. A class and not a record, so the password is never printed by accident.</summary>
 internal sealed class SignUpRequest
 {
-    public const int MinPasswordLength = 8;
-
     public const string WrongPhoneNumber = "Enter an Egyptian mobile number, such as 01012345678.";
 
     private const int NationalIdLength = 14;
@@ -31,9 +29,9 @@ internal sealed class SignUpRequest
             errors["nationalId"] = [$"Enter the {NationalIdLength} digits of the national ID number."];
         }
 
-        if (string.IsNullOrWhiteSpace(Password) || Password.Length < MinPasswordLength)
+        if (!PasswordRule.IsAccepted(Password))
         {
-            errors["password"] = [$"Enter at least {MinPasswordLength} characters, and not only spaces."];
+            errors["password"] = [PasswordRule.Message];
         }
 
         return errors;

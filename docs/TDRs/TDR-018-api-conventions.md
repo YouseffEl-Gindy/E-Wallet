@@ -38,11 +38,14 @@ A code is lowercase words with underscores that say what is wrong, and it never 
 | `invalid_antiforgery_token` | 400 | The antiforgery token is missing or wrong. Get a new one and try again |
 | `wrong_credentials` | 401 | The login is refused: an unknown user name or a wrong password. The answer is the same for both |
 | `account_locked` | 401 | The login is refused, also with the right password, because of 5 wrong ones. Try again later |
+| `branch_disabled` | 401 | The password is right, but an admin has disabled this branch |
+| `wallet_not_found` | 404 | No wallet has this phone number |
 | `phone_number_used` | 409 | The phone number already has an account |
 | `national_id_used` | 409 | The national ID number already has an account |
+| `branch_code_used` | 409 | The branch code is already used. Capital and small letters count as the same |
 
 An error without a code of its own gets the HTTP name of its status: `bad_request` for a request that can't be read, `unauthorized` for one without a login,
-`not_found`, `method_not_allowed`, `unsupported_media_type`, `internal_server_error`.
+`forbidden` for a role that may not do it, `not_found`, `method_not_allowed`, `unsupported_media_type`, `internal_server_error`.
 
 ## Consequences
 
