@@ -21,4 +21,10 @@ internal sealed class WalletService(WalletsDbContext database, ILedger ledger) :
     public Task<WalletInfo?> FindAsync(string phoneNumber, CancellationToken cancellationToken) =>
         database.Wallets.Where(wallet => wallet.PhoneNumber == phoneNumber)
             .Select(wallet => new WalletInfo(wallet.Id, wallet.LedgerAccountId)).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<long, string>> FindPhoneNumbersAsync(
+        IReadOnlyCollection<long> walletIds, CancellationToken cancellationToken) =>
+        await database.Wallets.Where(wallet => walletIds.Contains(wallet.Id))
+            .Select(wallet => new { wallet.Id, wallet.PhoneNumber })
+            .ToDictionaryAsync(wallet => wallet.Id, wallet => wallet.PhoneNumber, cancellationToken);
 }

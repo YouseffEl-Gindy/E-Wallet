@@ -13,8 +13,13 @@ public static class TransactionsModule
 
         return services
             .AddModuleDatabase<TransactionsDbContext>(connectionString, TransactionsDbContext.Schema)
-            .AddScoped<Transfers>();
+            .AddScoped<Transfers>()
+            .AddScoped<TransactionHistory>();
     }
 
-    public static void MapTransactionsEndpoints(this IEndpointRouteBuilder endpoints) => TransferEndpoint.Map(endpoints);
+    public static void MapTransactionsEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        TransferEndpoint.Map(endpoints);
+        HistoryEndpoints.Map(endpoints);
+    }
 }

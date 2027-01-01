@@ -34,6 +34,9 @@ namespace EWallet.Transactions.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int?>("FailureReason")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset?>("FinishedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -54,12 +57,16 @@ namespace EWallet.Transactions.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("RecipientWalletId");
+
                     b.HasIndex("WalletId", "IdempotencyKey")
                         .IsUnique();
 
                     b.ToTable("Transactions", "transactions", t =>
                         {
                             t.HasCheckConstraint("CK_Transactions_AmountMinor", "[AmountMinor] > 0");
+
+                            t.HasCheckConstraint("CK_Transactions_FailureReason", "([Status] = 3 AND [FailureReason] IS NOT NULL AND [FailureReason] IN (1, 2, 3)) OR ([Status] <> 3 AND [FailureReason] IS NULL)");
 
                             t.HasCheckConstraint("CK_Transactions_RecipientWalletId", "([Type] = 3 AND [RecipientWalletId] IS NOT NULL AND [RecipientWalletId] <> [WalletId]) OR ([Type] <> 3 AND [RecipientWalletId] IS NULL)");
 

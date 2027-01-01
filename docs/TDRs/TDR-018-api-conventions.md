@@ -15,6 +15,7 @@ The records fix a few answers (202 for top-up and withdraw, 200 for P2P, 409 for
 | Where endpoints live | Each module owns its endpoints, under `/api`. The Host only connects them. |
 | Error format | .NET's standard **ProblemDetails**, plus a fixed `code` that the web app reads. The text can change; the code doesn't. |
 | Request forgery (CSRF) | ASP.NET Core's built-in **antiforgery token**. One address hands out the token and works without a login, because sign-up and login need it too. It is sent in the header `RequestVerificationToken`. A token belongs to who is logged in, so the web app gets a new one after every login, logout, or session that ended. |
+| Long lists | 20 at a time. The answer has `next`, which is sent back as `after` to get the following 20. It is null on the last page. There are no page numbers: a new row that arrives in between would move the others, and one would be shown twice. |
 
 | Status | When |
 |---|---|

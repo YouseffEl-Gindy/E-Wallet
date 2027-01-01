@@ -18,6 +18,9 @@ internal sealed class Transaction
 
     public TransactionStatus Status { get; init; }
 
+    /// <summary>Only for a Failed transaction, and then always.</summary>
+    public FailureReason? FailureReason { get; init; }
+
     /// <summary>Unique per wallet, so the same request never runs twice (TDR-006).</summary>
     public Guid IdempotencyKey { get; init; }
 
@@ -39,4 +42,15 @@ internal enum TransactionStatus
     Pending = 1,
     Completed = 2,
     Failed = 3,
+}
+
+internal enum FailureReason
+{
+    DeclinedByBank = 1,
+
+    /// <summary>The bank couldn't be reached, also not in the last attempt (TDR-009).</summary>
+    BankUnreachable = 2,
+
+    /// <summary>The bank refused our request as invalid, which is a bug on our side (TDR-009).</summary>
+    TechnicalError = 3,
 }

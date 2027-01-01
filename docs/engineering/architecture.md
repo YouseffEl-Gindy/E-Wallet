@@ -158,7 +158,7 @@ flowchart TB
 | Module | Owns (schema → main tables, conceptual) | Exposes (contract) | Uses |
 |---|---|---|---|
 | **Identity** | `identity` → Users (phone number, password hash, national ID number, role), Branches (credential) | Sign up, log in, who is calling and with which role, national ID lookup for branches | Wallets (create the wallet) |
-| **Wallets** | `wallets` → Wallets (phone number, ledger account ID) | Create a wallet, find wallet by phone number | Ledger (create the wallet's account) |
+| **Wallets** | `wallets` → Wallets (phone number, ledger account ID) | Create a wallet, find wallet by phone number, phone numbers of wallets | Ledger (create the wallet's account, get its balance), Identity (only the names of the roles) |
 | **Transactions** | `transactions` → Transactions (wallet, type, amount, status, failure reason, idempotency key, branch ID, identity confirmed, bank reference, timestamps) | Start top-up / withdraw / P2P, get status/history, **ApplyBankResult**, **CorrectToBankStatus** | Wallets, Ledger, BankIntegration, Identity (only the names of the roles) |
 | **Ledger** | `ledger` → Accounts (Balance, HeldAmount), Holds, JournalEntries, EntryLines | Place / capture / release a hold, post a balanced journal entry, get balance / held / available | (none) |
 | **BankIntegration** | `bank` → OutboxMessages, ReceivedWebhooks | Enqueue a bank request (in the caller's transaction), get bank status | Transactions (ApplyBankResult) |

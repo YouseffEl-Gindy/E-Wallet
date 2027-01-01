@@ -16,4 +16,8 @@ public interface IWallets
     /// <param name="phoneNumber">In its standard form, 01XXXXXXXXX.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     Task<WalletInfo?> FindAsync(string phoneNumber, CancellationToken cancellationToken = default);
+
+    /// <summary>The phone number of each of these wallets, by the wallet's ID. A wallet that doesn't exist is left out.</summary>
+    Task<IReadOnlyDictionary<long, string>> FindPhoneNumbersAsync(
+        IReadOnlyCollection<long> walletIds, CancellationToken cancellationToken = default);
 }

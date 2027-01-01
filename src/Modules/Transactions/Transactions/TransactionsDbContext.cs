@@ -23,6 +23,12 @@ internal sealed class TransactionsDbContext(DbContextOptions<TransactionsDbConte
                 table.HasCheckConstraint(
                     "CK_Transactions_Status",
                     $"[Status] IN ({(int)TransactionStatus.Pending}, {(int)TransactionStatus.Completed}, {(int)TransactionStatus.Failed})");
+                // A Failed transaction has a reason, and no other one has. IN alone would accept a missing reason.
+                table.HasCheckConstraint(
+                    "CK_Transactions_FailureReason",
+                    $"([Status] = {(int)TransactionStatus.Failed} AND [FailureReason] IS NOT NULL AND [FailureReason] IN "
+                    + $"({(int)FailureReason.DeclinedByBank}, {(int)FailureReason.BankUnreachable}, {(int)FailureReason.TechnicalError})) "
+                    + $"OR ([Status] <> {(int)TransactionStatus.Failed} AND [FailureReason] IS NULL)");
                 // A transfer has a recipient, who isn't the sender. The other types have none.
                 table.HasCheckConstraint(
                     "CK_Transactions_RecipientWalletId",
@@ -31,6 +37,8 @@ internal sealed class TransactionsDbContext(DbContextOptions<TransactionsDbConte
             });
             transaction.Property(t => t.Id).ValueGeneratedNever();
             transaction.HasIndex(t => new { t.WalletId, t.IdempotencyKey }).IsUnique();
+            // For the transfers that a customer received. The index above finds the customer's own operations.
+            transaction.HasIndex(t => t.RecipientWalletId);
         });
     }
 }

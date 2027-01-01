@@ -20,7 +20,7 @@ The bank is the source of truth (BR-10), and cash that already changed hands mus
 
 ## How
 
-1. **Transactions:** `CorrectToBankStatus` (TDR-011): the new status, the correcting ledger entry from PRD-006 §4 and the correction record are saved in one unit of work, and only if the status is still the one that was read.
+1. **Transactions:** `CorrectToBankStatus` (TDR-011): the new status, the correcting ledger entry from PRD-006 §4 and the correction record are saved in one unit of work, and only if the status is still the one that was read. A correction to Failed gets the reason "declined by the bank", and a correction to Completed clears the reason: the database refuses anything else ([T008](../T008/task.md)).
 2. A correction that takes money checks the available balance under the same lock as any debit. If it isn't enough, nothing changes and a discrepancy is recorded.
 3. **Reconciliation:** a `Corrections` table (transaction, old and new status, run, time, cash settled or not, who and when). The 7 days are a configuration value.
 4. For admins only: `GET /api/corrections`, `GET /api/discrepancies`, and `POST /api/corrections/{id}/handled` and `POST /api/discrepancies/{id}/handled`, which save who did it and when.
@@ -52,6 +52,7 @@ Made while planning (2026-12-31); see the [review log](../../../README.md#review
 | Question | Owner's answer | Date |
 |---|---|---|
 | When we are finished and the bank says Pending, does the job check again? | No. A person handles it, and later runs skip it (RC-05 was changed) | 2026-12-31 |
+| Which reason does a transaction get when the bank changes it to Failed? | "Declined by the bank", because the bank itself says Failed. No new reason (from the review of T008) | 2027-01-01 |
 
 ## Open questions
 

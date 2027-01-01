@@ -101,6 +101,7 @@ None. All the proposed details were approved too (2026-12-27).
 | 2027-01-01 | **Built [T005](engineering/tasks/T005/task.md).** Decided: closing the browser logs out, a locked account answers 401 with its own code, and a logout ends the sessions on every device (from the review). Written down: the new error codes, and how the web app sends the antiforgery token. | TDR-013, TDR-018, T006 |
 | 2027-01-01 | **Built [T006](engineering/tasks/T006/task.md).** Decided: a logout on one computer of a branch logs out all of them, and a disabled branch is told so after the right password. Written down: the new error codes. | TDR-013, TDR-018 |
 | 2027-01-01 | **Built [T007](engineering/tasks/T007/task.md).** Decided: an idempotency key must be a GUID. Written down: the new error codes. | TDR-006, TDR-018, architecture |
+| 2027-01-01 | **Built [T008](engineering/tasks/T008/task.md).** Decided: a long list continues after the last row instead of using page numbers, and the column for the failure reason is added here instead of in T013. From the review: a transaction that the bank changes to Failed gets the reason "declined by the bank". | TDR-018, T013, T021, architecture |
 
 ## Glossary (short, beginner-friendly)
 
