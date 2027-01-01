@@ -23,9 +23,9 @@ Four skills in `.claude/skills/`, used in this order:
 | Step | Command | Result |
 |---|---|---|
 | 1 | `/plan-new-task <what you want>` | `task.md` with What, Why, How, acceptance criteria and open questions |
-| 2 | `/implement-task T001` | Code and tests. Doesn't start until the open questions are 0 |
-| 3 | `/code-review-task T001` | Findings on correctness, architecture and coding standards, then fixes |
-| 4 | `/finalize-task T001` | Pull request, CI checks, and merge if GitHub allows it |
+| 2 | `/implement-task T001` | Code and tests. Doesn't start until every earlier task is Done on main and the open questions are 0 |
+| 3 | `/code-review-task T001` | Findings on correctness, architecture and coding standards. Asks the owner what to fix, fixes it and reviews again, until no "Must fix" or "Should fix" is open |
+| 4 | `/finalize-task T001` | Pull request, CI checks, and merge if GitHub allows it. Doesn't start while a "Must fix" or "Should fix" is open |
 
 ## Status tags used in every document
 

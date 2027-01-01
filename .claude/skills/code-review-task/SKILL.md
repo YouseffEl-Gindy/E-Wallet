@@ -43,10 +43,27 @@ Write the findings in the **Review** section of the task file, and show them to 
 
 If there are none, say so plainly and list what was checked.
 
-## 5. Fix
+A finding is **open** until its state in the table is **Fixed** or **Accepted by owner** (the owner said to leave it as it is). If no "Must fix" or "Should fix" is open, go to step 7.
 
-Ask the owner which findings to fix, and recommend all "Must fix" and "Should fix". If a fix needs a decision or a change to a PRD or TDR, ask with Option A / Option B and a recommendation.
+## 5. Ask the owner
 
-After fixing: add a test for each wrong behavior, run the build and all the tests again, review the fixes themselves, and mark each finding **Fixed** or **Accepted by owner** in the table.
+Ask every question of this review with AskUserQuestion, never as text at the end of a reply. The owner often queues the next commands, and a reply that ends with a question lets the queue continue without the answer.
 
-Set the task status to **Reviewed** only when no "Must fix" is left and all the tests pass. The next step is `/finalize-task T###`.
+The owner may see only the window, so name each finding in the question: its number, the problem in a few words, and the suggested fix. Recommend fixing every "Must fix" and "Should fix" as suggested, and let the owner choose finding by finding. They can type their own solution, or accept a finding as it is. Ask about the "Optional" ones too, but they don't block the task.
+
+If a fix needs a decision or a change to a PRD or TDR, ask with Option A / Option B and a recommendation.
+
+If the owner closes the window without answering, stop: change no code, leave the status **Implemented**, and say which findings are still open.
+
+## 6. Fix, then review again
+
+1. Fix what the owner chose, the way they chose. Add a test for each wrong behavior.
+2. Run the build and all the tests again.
+3. Mark each finding **Fixed** or **Accepted by owner** in the table.
+4. Go back to step 1 and review **all** of the task's code again, not only the fixes. Add new findings to the same table, and don't report an accepted one again.
+
+Repeat until a full review finds no open "Must fix" or "Should fix".
+
+## 7. Finish
+
+Set the task status to **Reviewed** only when no "Must fix" or "Should fix" is open and all the tests pass. Tell the owner how many rounds it took, what was fixed and what was accepted. The next step is `/finalize-task T###`.

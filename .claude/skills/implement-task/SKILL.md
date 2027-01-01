@@ -12,9 +12,17 @@ Build exactly what `docs/engineering/tasks/T###/task.md` says, with tests, and p
 
 If no task number is given, list the tasks that are Planned or In progress and ask which one. If the task file doesn't exist, stop: it needs `/plan-new-task` first.
 
-## 1. Gate: open questions must be 0
+**Ask every question with AskUserQuestion,** in every step below, never as text at the end of a reply. The owner often queues the next commands, and a reply that ends with a question lets the queue continue without the answer. The owner may see only the window, so explain the problem in the question itself. After the answer, continue the task in the same turn.
 
-Read the whole task file. Count the rows in its **Open questions** table yourself; don't trust the number at the top.
+If the owner closes the window without answering, stop: don't choose for them, don't set the status to **Implemented**, and say which question is waiting.
+
+## 1. Gate: earlier tasks Done, open questions 0
+
+**Earlier tasks first.** Every task above this one in [the plan](../../../docs/engineering/tasks/README.md), and every task in its **Depends on**, must be **Done on GitHub's main branch**. The order is the order of the rows, not of the numbers. Run `git fetch origin`, then read each status with `git show origin/main:docs/engineering/tasks/T###/task.md`. The status in the working folder isn't enough: `/finalize-task` sets Done before the merge.
+
+If one isn't Done there, stop before changing anything, and tell the owner which task it is, its status, and the command that continues it.
+
+**Then the open questions.** Read the whole task file. Count the rows in its **Open questions** table yourself; don't trust the number at the top.
 
 If there is even one:
 
@@ -24,13 +32,11 @@ If there is even one:
 
 **Write no code until the count is 0.** If the owner doesn't answer, stop there. A question that looks small, or has an obvious recommended answer, is still the owner's to answer.
 
-Also stop and tell the owner if a task in **Depends on** isn't Done.
-
 ## 2. Prepare
 
 1. Read every PRD, TDR and architecture section linked in the task.
 2. If the project is a git repository, work on a branch named `task/T###-short-title`. If there are uncommitted changes that don't belong to this task, ask the owner what to do with them.
-3. If there is existing code, run all the tests now. If any already fail, tell the owner before changing anything.
+3. If there is existing code, run all the tests now. If any already fail, show the owner which ones and ask what to do before changing anything.
 4. Set the task status to **In progress**.
 
 ## 3. Build, test first
