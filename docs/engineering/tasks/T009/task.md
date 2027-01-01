@@ -90,15 +90,15 @@ Run on 2027-01-01, on the developer's machine (Windows, Node.js 24.18, SQL Serve
 | T009-AC-04 | `app/login/page.test.tsx`, `app/staff/login/page.test.tsx`, `components/Area.test.tsx` | Passed |
 | T009-AC-05 | `components/Area.test.tsx` | Passed |
 | T009-AC-06 | `lib/money.test.ts` | Passed |
-| T009-AC-07 | The web steps in the job "Build and test" of `ci-cd.yml`, which `main` requires | **Not checked yet:** only GitHub can prove it. On this machine, a failing test makes `npm test` end with an error |
+| T009-AC-07 | The web steps in the job "Build and test" of `ci-cd.yml`, which `main` requires | Passed: in pull request 12 (2027-01-01) a web test that failed on purpose made "Build and test" fail, and GitHub blocked the merge |
 | T009-AC-08 | | **Not checked yet:** after the merge, when the Vercel project exists |
 | T009-AC-09 | `vercel.json` turns the previews off | **Not checked yet:** with the first pull request after the Vercel project exists |
 
 Every test has its criterion's ID in its name. Also tested: the web app's own address leads to the right place; a logout, also when the
 session had already ended or when it fails; an error page of the host; a code that the web app doesn't know; a double click.
 
-**Only GitHub and Vercel can prove these, so `/finalize-task` must check them:** a pull request with a failing web test can't be
-merged (AC-07), and the published web app (AC-08). AC-09 is checked with the pull request of T010.
+**Only Vercel can prove these:** the published web app (AC-08), right after the merge, and no preview for a pull request (AC-09),
+with the pull request of T010.
 
 **For the next pages (T010, T017 to T019, T022, T024):**
 
