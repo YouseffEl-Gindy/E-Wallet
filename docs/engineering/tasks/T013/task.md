@@ -21,7 +21,7 @@ Cash in at a branch is the first way money enters a wallet (PRD-002).
 ## How
 
 1. **BankIntegration:** the `OutboxMessages` table (TDR-007), and a contract to add a message inside the caller's unit of work.
-2. **Transactions:** new columns for the branch ID, the bank reference and the failure reason. `POST /api/top-ups` for branches, with the phone number, `amountMinor` and `Idempotency-Key`. It saves the transaction and the outbox message in one unit of work and answers 202. The branch ID comes from the login.
+2. **Transactions:** new columns for the branch ID and the bank reference (the one for the failure reason exists since [T008](../T008/task.md)). `POST /api/top-ups` for branches, with the phone number, `amountMinor` and `Idempotency-Key`. It saves the transaction and the outbox message in one unit of work and answers 202. The branch ID comes from the login.
 3. **Transactions:** `ApplyBankResult`, the one path for every bank result. It only changes a transaction that is still Pending, and saves the new status and the ledger entry together (TDR-009 §6). In this task it handles top-ups.
 4. `GET /api/transactions/{id}` also answers a branch, but only for operations that branch made.
 
