@@ -1,7 +1,7 @@
 # TDR-013: Authentication and Authorization
 
 - **Status:** Accepted
-- **Date:** 2026-12-27
+- **Date:** 2026-12-27 (revised 2027-01-01)
 - **Related:** [PRD-007](../PRDs/PRD-007-accounts-and-web-app.md), [TDR-003](TDR-003-modular-monolith.md), [TDR-010](TDR-010-bank-simulator-and-webhooks.md)
 
 ## Context
@@ -22,12 +22,12 @@ Three kinds of callers use the e-wallet: customers, branches and admins. We need
 
 | Detail | Decision |
 |---|---|
-| Library | **ASP.NET Core Identity**, which is part of .NET. It handles users, password hashing and roles, so we don't write security code ourselves. |
+| Library | **ASP.NET Core Identity**, which is part of .NET. It handles users, password hashing and roles, so we don't write security code ourselves. Its tables are saved with Microsoft's package `Microsoft.AspNetCore.Identity.EntityFrameworkCore`. |
 | User name | The phone number, saved in one standard form, so the same number written in two ways can't create two accounts. The national ID number also has a unique index. The accepted formats are in PRD-007 (AU-08, AU-09). |
 | Login session | A **cookie**. Microsoft recommends cookies for browser apps, because the browser handles them without exposing them to JavaScript. It ends after 8 hours without use. |
 | Request forgery | Because the browser sends cookies by itself, requests that change something need anti-forgery (CSRF) protection: ASP.NET Core's built-in token ([TDR-018](TDR-018-api-conventions.md)). |
 | Password guessing | The account is locked for 15 minutes after 5 wrong passwords. |
-| Password rule | At least 8 characters, with no other rule. |
+| Password rule | At least 8 characters, and not only spaces. There is no other rule. |
 | Two logins | One for customers (phone number) and one for staff (branch code or admin user name). Each accepts only its own roles. |
 | Roles | `Customer`, `Branch`, `Admin`. Every endpoint says which role it allows. |
 | Own data only | Role checks are not enough: the wallet is always taken from the logged-in customer, never from an ID sent in the request. |

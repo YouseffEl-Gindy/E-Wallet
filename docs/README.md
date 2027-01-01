@@ -97,6 +97,7 @@ None. All the proposed details were approved too (2026-12-27).
 | 2026-12-31 | **Planned [T024](engineering/tasks/T024/task.md)** (admin page with all transactions), done before T023. Decided: filter by phone number and status. | PRD-007, TDR-014 |
 | 2026-12-31 | **Review of [T002](engineering/tasks/T002/task.md).** Written down: a transaction's ID is a GUID, each journal entry stores its UTC time, and database triggers refuse changes to saved entries. | TDR-005, T007 |
 | 2027-01-01 | **Review of [T003](engineering/tasks/T003/task.md).** Written down: a transaction has at most one hold. | TDR-005 |
+| 2027-01-01 | **Review of [T004](engineering/tasks/T004/task.md).** Decided: a password of only spaces is refused. Written down: the form and the list of the error codes, and the package that saves the users. | PRD-007, TDR-013, TDR-018 |
 
 ## Glossary (short, beginner-friendly)
 

@@ -17,6 +17,8 @@ public sealed class RunningApp : IAsyncLifetime
         _app.CreateClient();
     }
 
+    public HttpClient CreateClient() => _app?.CreateClient() ?? throw new InvalidOperationException("The app isn't started.");
+
     /// <summary>A new scope, like the one each request gets.</summary>
     public AsyncServiceScope CreateScope() => _app?.Services.CreateAsyncScope() ?? throw new InvalidOperationException("The app isn't started.");
 

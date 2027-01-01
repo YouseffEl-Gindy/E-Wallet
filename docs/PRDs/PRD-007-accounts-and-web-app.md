@@ -1,7 +1,7 @@
 # PRD-007: Accounts and Web App
 
 - **Status:** Approved by the owner (2026-12-27)
-- **Date:** 2026-12-27
+- **Date:** 2026-12-27 (revised 2027-01-01)
 - **Related:** [PRD-001](PRD-001-e-wallet-overview.md), [PRD-003](PRD-003-withdraw.md), [TDR-013](../TDRs/TDR-013-authentication-and-authorization.md), [TDR-014](../TDRs/TDR-014-web-app.md)
 
 ## 1. User stories
@@ -24,7 +24,7 @@
 | AU-07 | The national ID number is personal data: only the customer and branches can see it. | Agreed |
 | AU-08 | The phone number is an **Egyptian mobile number**: 11 digits starting with 010, 011, 012 or 015. The forms with +20 and 0020 are accepted too, and all are saved as `01XXXXXXXXX`. | Agreed |
 | AU-09 | The national ID number is exactly **14 digits**. Nothing else about it is checked. | Agreed |
-| AU-10 | A password has at least **8 characters**, with no other rule. After **5 wrong passwords** the account is locked for **15 minutes**. A session ends after **8 hours** without use. | Agreed |
+| AU-10 | A password has at least **8 characters**, and not only spaces. There is no other rule. After **5 wrong passwords** the account is locked for **15 minutes**. A session ends after **8 hours** without use. | Agreed |
 | AU-11 | Sign-up doesn't log the customer in. The login page opens next. | Agreed |
 | AU-12 | Branches and the admin log in on their **own staff login page**, with a branch code or the admin's user name, and a password. | Agreed |
 | AU-13 | A **branch code** has 3 to 20 letters, digits or hyphens, with at least one letter, so it never looks like a phone number. | Agreed |
@@ -75,7 +75,7 @@ The admin column is **Agreed**. The customer and branch columns follow from what
 | AC-AU-08 | A disabled branch can't log in or make operations. |
 | AC-AU-09 | An admin has no way to change a balance directly. |
 | AC-AU-10 | `01012345678`, `+201012345678` and `00201012345678` are the same account. A number in any other format is rejected. |
-| AC-AU-11 | A national ID that isn't exactly 14 digits, or a password shorter than 8 characters, is rejected. |
+| AC-AU-11 | A national ID that isn't exactly 14 digits, or a password shorter than 8 characters or of only spaces, is rejected. |
 | AC-AU-12 | After 5 wrong passwords, the right password is refused too, until 15 minutes have passed. |
 | AC-AU-13 | A branch or an admin can't log in on the customer login, and a customer can't log in on the staff login. |
 | AC-AU-14 | A branch code with fewer than 3 or more than 20 characters, without a letter, or already used, is rejected. |

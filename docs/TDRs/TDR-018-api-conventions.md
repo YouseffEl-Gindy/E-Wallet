@@ -1,7 +1,7 @@
 # TDR-018: API Conventions
 
 - **Status:** Accepted
-- **Date:** 2026-12-31
+- **Date:** 2026-12-31 (revised 2027-01-01)
 - **Related:** [TDR-001](TDR-001-dotnet-backend.md), [TDR-003](TDR-003-modular-monolith.md), [TDR-006](TDR-006-idempotency-and-concurrency.md), [TDR-013](TDR-013-authentication-and-authorization.md)
 
 ## Context
@@ -27,6 +27,19 @@ The records fix a few answers (202 for top-up and withdraw, 200 for P2P, 409 for
 | 422 | A business rule says no: not enough available balance, sending to yourself, identity not confirmed |
 
 **Derived, for the owner to confirm:** 401 and 403, 400 for a missing or wrong antiforgery token, and 409 for a phone number, national ID or branch code that is already used. The other rows are Agreed.
+
+### The codes
+
+A code is lowercase words with underscores that say what is wrong, and it never changes. Each task that adds one adds it here.
+
+| Code | Status | Meaning |
+|---|---|---|
+| `invalid_input` | 400 | One or more fields are wrong. `errors` has the messages of each field, by its JSON name |
+| `phone_number_used` | 409 | The phone number already has an account |
+| `national_id_used` | 409 | The national ID number already has an account |
+
+An error without a code of its own gets the HTTP name of its status: `bad_request` for a request that can't be read,
+`not_found`, `method_not_allowed`, `unsupported_media_type`, `internal_server_error`.
 
 ## Consequences
 

@@ -23,12 +23,16 @@ builder.Services
     .AddBankIntegrationModule(connectionString)
     .AddReconciliationModule(connectionString);
 
+builder.Services.AddApiErrors();
 builder.Services.AddHealthChecks().Add(new("database", new DatabaseHealthCheck(connectionString), null, null));
 
 var app = builder.Build();
 
 await app.Services.MigrateModuleDatabasesAsync();
 
+app.UseApiErrors();
+
 app.MapHealthChecks("/health").AllowAnonymous();
+app.MapIdentityEndpoints();
 
 await app.RunAsync();
