@@ -16,6 +16,32 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The web app is checked in this job and not in one of its own: GitHub only blocks a merge on "Build and test".
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: src/WebApp/package.json
+          cache: npm
+          cache-dependency-path: src/WebApp/package-lock.json
+
+      - name: Install the web app's packages
+        run: npm ci
+        working-directory: src/WebApp
+
+      - name: Lint the web app
+        run: npm run lint
+        working-directory: src/WebApp
+
+      - name: Test the web app
+        run: npm test
+        working-directory: src/WebApp
+
+      # The build also checks the types. It only needs some address here: nothing is called.
+      - name: Build the web app
+        run: npm run build
+        working-directory: src/WebApp
+        env:
+          WALLET_API_URL: http://localhost:5000
+
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json

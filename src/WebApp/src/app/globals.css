@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-cairo), sans-serif;
+  --color-petrol: #12404a;
+  --color-petrol-deep: #0b2c34;
+  --color-brass: #ecb94b;
+  --color-mist: #edf3f2;
+  --color-alarm: #9d1c2c;
+  --color-alarm-soft: #fbeaec;
+}
+
+@layer base {
+  body {
+    @apply bg-mist text-petrol-deep;
+  }
+
+  button {
+    @apply cursor-pointer disabled:cursor-default;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-petrol;
+  }
+
+  header :focus-visible {
+    @apply outline-brass;
+  }
+}
+
+@utility link {
+  @apply font-semibold underline underline-offset-4;
+}

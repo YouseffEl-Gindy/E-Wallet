@@ -4,9 +4,9 @@ A telecom-style mobile wallet on the customer's phone number. Customers put cash
 branches, and send money to each other. The backend is a .NET 10 modular monolith with a double-entry ledger, a
 transactional outbox and bank reconciliation.
 
-**Status:** in progress. Through the API, a customer can sign up for a wallet, log in, send money to
-another customer, and see the balance and the list of transactions; an admin can add and disable branches. Money can't
-enter a wallet yet: that comes with the top-up.
+**Status:** in progress. In the web app, a customer can sign up for a wallet, and customers, branches and the admin can log
+in. Through the API, a customer can also send money to another customer, and see the balance and the list of transactions; an
+admin can add and disable branches. Money can't enter a wallet yet: that comes with the top-up.
 This is a demo project: don't use it with real money or real personal data.
 
 Start with the [documentation](docs/README.md): business rules, technical decisions, architecture and tasks.
@@ -37,6 +37,23 @@ You need the .NET 10 SDK and SQL Server (the free Express edition is enough).
 
 4. Open <http://localhost:5000/health>. It says `Healthy` when the database can be reached.
 
+### The web app
+
+You also need Node.js 24. Keep the wallet running, and open a second terminal in `src/WebApp`:
+
+1. Install the packages, and make your own settings file. It holds the wallet's address, `http://localhost:5000`:
+
+   ```powershell
+   npm ci
+   Copy-Item .env.example .env.local
+   ```
+
+2. Start it, and open <http://localhost:3000>:
+
+   ```powershell
+   npm run dev
+   ```
+
 ## Test it
 
 ```powershell
@@ -46,6 +63,14 @@ dotnet test --solution EWallet.slnx
 The integration tests use a real SQL Server. They create databases named `EWallet_Test_...` and delete them
 afterwards. They use `.\SQLEXPRESS` with your Windows login. To use another server, set `EWALLET_TEST_SQLSERVER` to a
 connection string without a database name.
+
+The web app has its own checks. Run them in `src/WebApp`. The build also checks the types:
+
+```powershell
+npm run lint
+npm test
+npm run build
+```
 
 ## Add a migration
 
@@ -58,10 +83,23 @@ dotnet ef migrations add <Name> --project src/Modules/Ledger/Ledger --startup-pr
 
 Then change the new migration class from `public` to `internal`. A test fails if you forget.
 
+## Publish the web app
+
+The web app runs on [Vercel](https://vercel.com) (free plan). This is done once, after the web app is on `main`:
+
+1. Log in to Vercel with GitHub, choose **Add New → Project**, and import `E-Wallet`.
+2. Set **Root Directory** to `src/WebApp`. Vercel then recognizes Next.js by itself.
+3. Under **Environment Variables**, add `WALLET_API_URL` with the wallet's `https://` address on Azure, without a slash at the
+   end. It isn't a secret.
+4. Choose **Deploy**, and open the address that Vercel shows.
+
+After that, Vercel publishes every merge to `main`. It makes no previews for pull requests, because
+[vercel.json](src/WebApp/vercel.json) turns them off ([TDR-019](docs/TDRs/TDR-019-web-app-hosting-and-tools.md)).
+
 ## How it is deployed
 
-GitHub Actions ([ci-cd.yml](.github/workflows/ci-cd.yml)) builds and tests every pull request. After a merge to
-`main`, it tests again, stops the app, deploys to Azure App Service, starts the app, and checks `/health`. No password is stored in GitHub or Azure
+GitHub Actions ([ci-cd.yml](.github/workflows/ci-cd.yml)) builds and tests the wallet and the web app in every pull
+request. After a merge to `main`, it tests again, stops the app, deploys to Azure App Service, starts the app, and checks `/health`. No password is stored in GitHub or Azure
 ([TDR-016](docs/TDRs/TDR-016-repository-ci-and-hosting.md)).
 
 | Where | Name | Value |
