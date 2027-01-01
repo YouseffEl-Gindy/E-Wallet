@@ -15,12 +15,16 @@ Only the owner can start this skill. Starting it is their permission to commit, 
 
 If no task number is given, list the tasks with status Reviewed and ask which one.
 
+**Ask every question with AskUserQuestion,** in every step below, never as text at the end of a reply. The owner often queues the next commands, and a reply that ends with a question lets the queue continue without the answer. The owner may see only the window, so explain the problem in the question itself. After the answer, continue in the same turn.
+
+If the owner closes the window without answering, stop: don't choose for them, don't merge, and say which question is waiting.
+
 ## 1. Is it ready?
 
 All of these must be true. If one isn't, stop and say which one and what fixes it.
 
 - [ ] Status is **Reviewed** and open questions are 0
-- [ ] No "Must fix" finding is left
+- [ ] Every "Must fix" and "Should fix" in the **Review** table is **Fixed** or **Accepted by owner**. Read the table yourself; don't rely on the status
 - [ ] Every acceptance criterion has a test
 - [ ] The whole solution builds, and **all** the tests pass, run again now (web app too: lint, tests, build)
 - [ ] Docs match the code: PRDs, TDRs and architecture say what was really built
@@ -46,7 +50,7 @@ If the branch already has an open PR, use it. Otherwise use `gh pr create`, with
 
 ## 5. Wait for the checks
 
-Run `gh pr checks <number> --watch --fail-fast` in the background.
+Run `gh pr checks <number> --watch --fail-fast` in the foreground, with a timeout of 10 minutes, and run it again if the checks are still pending. Not in the background: the reply could end before the merge, and the queue would start the next task too early.
 
 | Result | What to do |
 |---|---|
@@ -71,7 +75,7 @@ If GitHub doesn't allow the merge (a review is required, no permission, a confli
 ## 7. After the merge
 
 1. Confirm that the PR state is `MERGED`, then switch to main and pull.
-2. If a workflow runs on main (deployment), watch it with `gh run watch <run-id> --exit-status`. If it fails, tell the owner right away; don't roll back without asking.
+2. If a workflow runs on main (deployment), watch it with `gh run watch <run-id> --exit-status`, in the foreground too. If it fails, tell the owner right away; don't roll back without asking.
 3. Update the project note in `~/brain/projects/e-wallet.md` with decisions and lessons learned.
 
 Report: the PR link, the check results, merged or not, the deployment result, and anything left to do.
