@@ -26,7 +26,7 @@ Three kinds of callers use the e-wallet: customers, branches and admins. We need
 | User name | The phone number, saved in one standard form, so the same number written in two ways can't create two accounts. The national ID number also has a unique index. The accepted formats are in PRD-007 (AU-08, AU-09). |
 | Login session | A **cookie**. Microsoft recommends cookies for browser apps, because the browser handles them without exposing them to JavaScript. It ends after 8 hours without use, and the browser forgets it when it is closed. A browser set to reopen its last tabs may keep it. |
 | Request forgery | Because the browser sends cookies by itself, requests that change something need anti-forgery (CSRF) protection: ASP.NET Core's built-in token ([TDR-018](TDR-018-api-conventions.md)). |
-| Logout | It ends **all the sessions of that account, on every device**. Every request checks in the database that its session hasn't ended, because deleting the cookie alone doesn't stop a copy of it. |
+| Logout | It ends **all the sessions of that account, on every device**, also for a branch whose computers share one login. Every request checks in the database that its session hasn't ended, because deleting the cookie alone doesn't stop a copy of it. |
 | Password guessing | The account is locked for 15 minutes after 5 wrong passwords. Logins of one account wait for each other, so wrong passwords sent at the same moment are all counted. |
 | Password rule | At least 8 characters, and not only spaces. There is no other rule. |
 | Two logins | One for customers (phone number) and one for staff (branch code or admin user name). Each accepts only its own roles. |

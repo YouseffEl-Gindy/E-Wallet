@@ -11,6 +11,14 @@ namespace EWallet.Integration.Tests;
 internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = null, TimeProvider? clock = null)
     : WebApplicationFactory<Program>
 {
+    public const string AdminName = "test-admin";
+
+    public const string AdminPassword = "password-of-the-admin";
+
+    public string? AdminNameSetting { get; init; } = AdminName;
+
+    public string? AdminPasswordSetting { get; init; } = AdminPassword;
+
     /// <summary>A client that behaves like the web app in a new browser: it keeps the cookies and sends the antiforgery token.</summary>
     public HttpClient CreateBrowser() =>
         CreateDefaultClient(new Uri("https://localhost"), new AntiforgeryTokenHandler(), new CookieContainerHandler());
@@ -20,6 +28,8 @@ internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = n
         // Not "Development", so the developer's own user secrets are never read by a test.
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Wallet", connectionString ?? "");
+        builder.UseSetting("Admin:UserName", AdminNameSetting ?? "");
+        builder.UseSetting("Admin:Password", AdminPasswordSetting ?? "");
         if (logs is not null)
         {
             builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(logs).AddFilter<RecordedLogs>(null, LogLevel.Trace));

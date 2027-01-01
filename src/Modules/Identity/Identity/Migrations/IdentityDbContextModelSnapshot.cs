@@ -23,6 +23,19 @@ namespace EWallet.Identity.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("EWallet.Identity.Branch", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Branches", "identity");
+                });
+
             modelBuilder.Entity("EWallet.Identity.User", b =>
                 {
                     b.Property<long>("Id")
@@ -136,6 +149,20 @@ namespace EWallet.Identity.Migrations
                             ConcurrencyStamp = "Customer",
                             Name = "Customer",
                             NormalizedName = "CUSTOMER"
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            ConcurrencyStamp = "Branch",
+                            Name = "Branch",
+                            NormalizedName = "BRANCH"
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            ConcurrencyStamp = "Admin",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
                         });
                 });
 
@@ -240,6 +267,15 @@ namespace EWallet.Identity.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", "identity");
+                });
+
+            modelBuilder.Entity("EWallet.Identity.Branch", b =>
+                {
+                    b.HasOne("EWallet.Identity.User", null)
+                        .WithOne()
+                        .HasForeignKey("EWallet.Identity.Branch", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<long>", b =>

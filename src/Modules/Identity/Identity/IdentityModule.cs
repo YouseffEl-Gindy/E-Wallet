@@ -24,7 +24,7 @@ public static class IdentityModule
                 options.Password = new PasswordOptions
                 {
                     // A minimum length, and not only spaces, which is always refused. There is no other rule (PRD-007 AU-10).
-                    RequiredLength = SignUpRequest.MinPasswordLength,
+                    RequiredLength = PasswordRule.MinLength,
                     RequireDigit = false,
                     RequireLowercase = false,
                     RequireNonAlphanumeric = false,
@@ -50,12 +50,21 @@ public static class IdentityModule
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
         services.AddAuthorization();
 
-        return services.AddScoped<SignUp>().AddScoped<Sessions>();
+        return services.AddScoped<SignUp>().AddScoped<Sessions>().AddScoped<Branches>().AddScoped<FirstAdmin>();
+    }
+
+    /// <summary>Creates the admin from the settings if there is none yet. Throws if it can't, so the app never starts without one.</summary>
+    public static async Task CreateFirstAdminAsync(this IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<FirstAdmin>().CreateIfMissingAsync();
     }
 
     public static void MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
         SignUpEndpoint.Map(endpoints);
         SessionEndpoints.Map(endpoints);
+        BranchEndpoints.Map(endpoints);
+        CustomerLookupEndpoint.Map(endpoints);
     }
 }

@@ -4,7 +4,8 @@ A telecom-style mobile wallet on the customer's phone number. Customers put cash
 branches, and send money to each other. The backend is a .NET 10 modular monolith with a double-entry ledger, a
 transactional outbox and bank reconciliation.
 
-**Status:** in progress. A customer can sign up through the API, gets a wallet, and can log in; money can't be moved yet.
+**Status:** in progress. Through the API, a customer can sign up, gets a wallet, and can log in; an admin can add and
+disable branches. Money can't be moved yet.
 This is a demo project: don't use it with real money or real personal data.
 
 Start with the [documentation](docs/README.md): business rules, technical decisions, architecture and tasks.
@@ -19,13 +20,21 @@ You need the .NET 10 SDK and SQL Server (the free Express edition is enough).
    dotnet user-secrets set "ConnectionStrings:Wallet" "Server=.\SQLEXPRESS;Database=EWallet;Trusted_Connection=True;TrustServerCertificate=True" --project src/Host
    ```
 
-2. Start it. The app creates the database and its tables by itself:
+2. Choose the first admin's user name and a password of at least 8 characters. They are saved outside the repository too,
+   and are only used while there is no admin yet. Changing them later doesn't change the admin:
+
+   ```powershell
+   dotnet user-secrets set "Admin:UserName" "<user name>" --project src/Host
+   dotnet user-secrets set "Admin:Password" "<password>" --project src/Host
+   ```
+
+3. Start it. The app creates the database, its tables and the admin by itself:
 
    ```powershell
    dotnet run --project src/Host
    ```
 
-3. Open <http://localhost:5000/health>. It says `Healthy` when the database can be reached.
+4. Open <http://localhost:5000/health>. It says `Healthy` when the database can be reached.
 
 ## Test it
 
@@ -59,6 +68,7 @@ GitHub Actions ([ci-cd.yml](.github/workflows/ci-cd.yml)) builds and tests every
 | GitHub → Actions secrets | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | IDs of the deployment identity. They aren't passwords; they are kept here so the public logs don't show them |
 | GitHub → Actions variables | `AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_URL`, `AZURE_RESOURCE_GROUP` | The App Service name, its `https://` address, and its resource group |
 | Azure → App Service → Environment variables | `ConnectionStrings__Wallet` | The database address, see below |
+| Azure → App Service → Environment variables | `Admin__UserName`, `Admin__Password` | The first admin. Without them, an app that has no admin yet doesn't start. The password is a secret: only there, never in the repository |
 
 The connection string has no password, because the app logs in with its managed identity:
 

@@ -7,22 +7,24 @@ namespace EWallet.Identity;
 /// <summary>Logs users in and out, and counts wrong passwords (PRD-007 AU-10).</summary>
 internal sealed class Sessions(IdentityDbContext database, SignInManager<User> signIn, UnitOfWork unitOfWork)
 {
-    /// <param name="phoneNumber">In its standard form, 01XXXXXXXXX.</param>
-    /// <param name="password">As the customer typed it.</param>
+    /// <param name="userName">A phone number in its standard form, a branch code, or the admin's user name.</param>
+    /// <param name="password">As the user typed it.</param>
+    /// <param name="roles">Who may use this login. Anyone else gets the same answer as an unknown user (PRD-007 AC-AU-13).</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    public async Task<SignInResult> LogInAsync(string phoneNumber, string password, CancellationToken cancellationToken)
+    public async Task<LogInResult> LogInAsync(
+        string userName, string password, string[] roles, CancellationToken cancellationToken)
     {
         User? user = null;
-        var result = SignInResult.Failed;
+        var result = LogInResult.WrongCredentials;
         await unitOfWork.ExecuteAsync(async () =>
         {
-            user = await LoadAndLockAsync(phoneNumber, cancellationToken);
-            result = user is null
-                ? SignInResult.Failed
-                : await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+            user = await database.LoadAndLockUserAsync(signIn.UserManager, userName, cancellationToken);
+            result = user is null || !(await signIn.UserManager.GetRolesAsync(user)).Any(roles.Contains)
+                ? LogInResult.WrongCredentials
+                : await CheckAsync(user, password, cancellationToken);
         }, cancellationToken);
 
-        if (user is not null && result.Succeeded)
+        if (user is not null && result == LogInResult.LoggedIn)
         {
             // Not persistent: the browser forgets the cookie when it is closed (TDR-013).
             await signIn.SignInAsync(user, isPersistent: false);
@@ -40,7 +42,7 @@ internal sealed class Sessions(IdentityDbContext database, SignInManager<User> s
         // It can't be cancelled: someone who closes the page right after the click must be logged out too.
         await unitOfWork.ExecuteAsync(async () =>
         {
-            if (await LoadAndLockAsync(userName, CancellationToken.None) is { } user)
+            if (await database.LoadAndLockUserAsync(signIn.UserManager, userName, CancellationToken.None) is { } user)
             {
                 // Every session carries the old stamp, and every request compares it with the saved one.
                 (await signIn.UserManager.UpdateSecurityStampAsync(user)).ThrowIfFailed();
@@ -50,15 +52,17 @@ internal sealed class Sessions(IdentityDbContext database, SignInManager<User> s
         await signIn.SignOutAsync();
     }
 
-    /// <summary>
-    /// The lock makes changes to the same user wait for each other. Without it, many wrong passwords sent at the same
-    /// moment would count as one, and someone could guess far more than 5 times.
-    /// </summary>
-    private Task<User?> LoadAndLockAsync(string userName, CancellationToken cancellationToken)
+    private async Task<LogInResult> CheckAsync(User user, string password, CancellationToken cancellationToken)
     {
-        var normalizedName = signIn.UserManager.NormalizeName(userName);
-        return database.Users
-            .FromSql($"SELECT * FROM [identity].[AspNetUsers] WITH (UPDLOCK) WHERE [NormalizedUserName] = {normalizedName}")
-            .SingleOrDefaultAsync(cancellationToken);
+        var check = await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+        if (!check.Succeeded)
+        {
+            return check.IsLockedOut ? LogInResult.Locked : LogInResult.WrongCredentials;
+        }
+
+        // Only after the right password, so a stranger doesn't learn which branches are disabled.
+        return await database.Branches.AnyAsync(branch => branch.Id == user.Id && branch.IsDisabled, cancellationToken)
+            ? LogInResult.BranchDisabled
+            : LogInResult.LoggedIn;
     }
 }
