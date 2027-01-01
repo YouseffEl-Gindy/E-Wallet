@@ -32,8 +32,8 @@ internal sealed class SignUp(IdentityDbContext database, UserManager<User> users
             await unitOfWork.ExecuteAsync(async () =>
             {
                 var user = new User { UserName = phoneNumber, NationalId = nationalId };
-                Require(await users.CreateAsync(user, password));
-                Require(await users.AddToRoleAsync(user, RoleNames.Customer));
+                (await users.CreateAsync(user, password)).ThrowIfFailed();
+                (await users.AddToRoleAsync(user, RoleNames.Customer)).ThrowIfFailed();
                 await wallets.CreateAsync(phoneNumber, cancellationToken);
             }, cancellationToken);
             return SignUpResult.Created;
@@ -48,14 +48,6 @@ internal sealed class SignUp(IdentityDbContext database, UserManager<User> users
             }
 
             throw;
-        }
-    }
-
-    private static void Require(IdentityResult result)
-    {
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException($"The user wasn't saved: {string.Join(", ", result.Errors.Select(error => error.Code))}.");
         }
     }
 

@@ -20,7 +20,7 @@ public sealed class SignUpTests(RunningApp app) : IClassFixture<RunningApp>
 
     private static int _last;
 
-    private readonly HttpClient _client = app.CreateClient();
+    private readonly HttpClient _client = app.CreateBrowser();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -128,7 +128,7 @@ public sealed class SignUpTests(RunningApp app) : IClassFixture<RunningApp>
             Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.OK);
             foreach (var refused in answers.Where(answer => answer.StatusCode != HttpStatusCode.OK))
             {
-                await AssertProblemAsync(refused, HttpStatusCode.Conflict, code);
+                await Problem.AssertAsync(refused, HttpStatusCode.Conflict, code);
             }
 
             Assert.Equal(before + 4, (await app.Database.QueryAsync(EverythingSaved)).Count);
@@ -141,7 +141,7 @@ public sealed class SignUpTests(RunningApp app) : IClassFixture<RunningApp>
         const string password = "my-secret-password";
         using var logs = new RecordedLogs();
         await using var recorded = new WalletApp(app.Database.ConnectionString, logs);
-        using var client = recorded.CreateClient();
+        using var client = recorded.CreateBrowser();
         var nationalIds = new List<string>();
         var answers = new List<HttpResponseMessage>();
         for (var round = 0; round < 5; round++)
@@ -218,19 +218,9 @@ public sealed class SignUpTests(RunningApp app) : IClassFixture<RunningApp>
     {
         var before = await app.Database.QueryAsync(EverythingSaved);
 
-        var problem = await AssertProblemAsync(await send(), status, code);
+        var problem = await Problem.AssertAsync(await send(), status, code);
 
         Assert.Equal(before, await app.Database.QueryAsync(EverythingSaved));
-        return problem;
-    }
-
-    private static async Task<JsonElement> AssertProblemAsync(HttpResponseMessage answer, HttpStatusCode status, string code)
-    {
-        Assert.Equal(status, answer.StatusCode);
-        Assert.Equal("application/problem+json", answer.Content.Headers.ContentType?.MediaType);
-        var problem = await answer.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
-        Assert.Equal(code, problem.GetProperty("code").GetString());
-        Assert.Equal((int)status, problem.GetProperty("status").GetInt32());
         return problem;
     }
 }

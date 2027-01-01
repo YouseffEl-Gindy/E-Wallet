@@ -1,7 +1,7 @@
 # T006: Staff login and branches
 
 - **Status:** Planned
-- **Open questions:** 0
+- **Open questions:** 1
 - **Date:** 2026-12-31
 - **Depends on:** [T005](../T005/task.md)
 - **Docs:** [PRD-007](../../../PRDs/PRD-007-accounts-and-web-app.md), [PRD-003](../../../PRDs/PRD-003-withdraw.md), [TDR-013](../../../TDRs/TDR-013-authentication-and-authorization.md), [TDR-018](../../../TDRs/TDR-018-api-conventions.md), [TDR-016](../../../TDRs/TDR-016-repository-ci-and-hosting.md)
@@ -55,7 +55,9 @@ Made while planning (2026-12-31); see the [review log](../../../README.md#review
 
 ## Open questions
 
-None.
+| # | Question | Option A | Option B |
+|---|---|---|---|
+| 1 | A logout ends all the sessions of an account, on every device (decided in T005 for customers). A branch has one login, which several computers may share. What does a logout on one of them do? | The same: every computer of the branch must log in again. Nothing to build, and the safest | Only that computer is logged out. Needs a saved list of sessions |
 
 ## Verification
 
