@@ -48,12 +48,12 @@ A task's current status is in its own file.
 
 ## Settings the owner adds in Azure or Vercel
 
-Each is added **before the merge** of its task. Without the Azure ones, the app doesn't start after the deployment.
+Each Azure one is added **before the merge** of its task. Without it, the app doesn't start after the deployment. The Vercel project is made **right after the merge** of T009, because Vercel needs the web app to be on `main`.
 
 | Task | Setting |
 |---|---|
 | T006 | The admin's user name and password |
-| T009 | The Vercel project, with the wallet's address |
+| T009 | The Vercel project, with the wallet's address ([the steps](../../../README.md#publish-the-web-app)) |
 | T011 | The secret key for the bank's addresses |
 | T012 | The webhook address and the webhook secret |
 | T014 | The bank's address |

@@ -29,3 +29,8 @@ appsettings.Local.json
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Made by the tools
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
