@@ -14,7 +14,7 @@ The records fix a few answers (202 for top-up and withdraw, 200 for P2P, 409 for
 |---|---|
 | Where endpoints live | Each module owns its endpoints, under `/api`. The Host only connects them. |
 | Error format | .NET's standard **ProblemDetails**, plus a fixed `code` that the web app reads. The text can change; the code doesn't. |
-| Request forgery (CSRF) | ASP.NET Core's built-in **antiforgery token**. One address hands out the token and works without a login, because sign-up and login need it too. |
+| Request forgery (CSRF) | ASP.NET Core's built-in **antiforgery token**. One address hands out the token and works without a login, because sign-up and login need it too. It is sent in the header `RequestVerificationToken`. A token belongs to who is logged in, so the web app gets a new one after every login, logout, or session that ended. |
 
 | Status | When |
 |---|---|
@@ -35,10 +35,13 @@ A code is lowercase words with underscores that say what is wrong, and it never 
 | Code | Status | Meaning |
 |---|---|---|
 | `invalid_input` | 400 | One or more fields are wrong. `errors` has the messages of each field, by its JSON name |
+| `invalid_antiforgery_token` | 400 | The antiforgery token is missing or wrong. Get a new one and try again |
+| `wrong_credentials` | 401 | The login is refused: an unknown user name or a wrong password. The answer is the same for both |
+| `account_locked` | 401 | The login is refused, also with the right password, because of 5 wrong ones. Try again later |
 | `phone_number_used` | 409 | The phone number already has an account |
 | `national_id_used` | 409 | The national ID number already has an account |
 
-An error without a code of its own gets the HTTP name of its status: `bad_request` for a request that can't be read,
+An error without a code of its own gets the HTTP name of its status: `bad_request` for a request that can't be read, `unauthorized` for one without a login,
 `not_found`, `method_not_allowed`, `unsupported_media_type`, `internal_server_error`.
 
 ## Consequences

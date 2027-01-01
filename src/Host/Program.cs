@@ -24,6 +24,7 @@ builder.Services
     .AddReconciliationModule(connectionString);
 
 builder.Services.AddApiErrors();
+builder.Services.AddApiAntiforgery();
 builder.Services.AddHealthChecks().Add(new("database", new DatabaseHealthCheck(connectionString), null, null));
 
 var app = builder.Build();
@@ -31,8 +32,14 @@ var app = builder.Build();
 await app.Services.MigrateModuleDatabasesAsync();
 
 app.UseApiErrors();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseApiAntiforgery();
 
-app.MapHealthChecks("/health").AllowAnonymous();
-app.MapIdentityEndpoints();
+// Every endpoint goes in this group, so it needs a login unless it says AllowAnonymous itself (PRD-007 AC-AU-04).
+var endpoints = app.MapGroup("").RequireAuthorization().DisableCookieRedirect();
+endpoints.MapHealthChecks("/health").AllowAnonymous();
+endpoints.MapApiAntiforgery();
+endpoints.MapIdentityEndpoints();
 
 await app.RunAsync();

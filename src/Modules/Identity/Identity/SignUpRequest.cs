@@ -7,6 +7,8 @@ internal sealed class SignUpRequest
 {
     public const int MinPasswordLength = 8;
 
+    public const string WrongPhoneNumber = "Enter an Egyptian mobile number, such as 01012345678.";
+
     private const int NationalIdLength = 14;
 
     public string? PhoneNumber { get; init; }
@@ -21,7 +23,7 @@ internal sealed class SignUpRequest
         var errors = new Dictionary<string, string[]>();
         if (Shared.PhoneNumber.Normalize(PhoneNumber) is null)
         {
-            errors["phoneNumber"] = ["Enter an Egyptian mobile number, such as 01012345678."];
+            errors["phoneNumber"] = [WrongPhoneNumber];
         }
 
         if (NationalId?.Length != NationalIdLength || !NationalId.All(char.IsAsciiDigit))
