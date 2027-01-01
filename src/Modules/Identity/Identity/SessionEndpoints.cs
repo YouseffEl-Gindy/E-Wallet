@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using EWallet.Identity.Contracts;
 using EWallet.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

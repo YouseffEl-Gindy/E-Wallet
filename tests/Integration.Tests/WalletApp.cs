@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -16,6 +17,8 @@ internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = n
     public const string AdminPassword = "password-of-the-admin";
 
     public string? AdminNameSetting { get; init; } = AdminName;
+
+    public LostCommit? LostCommit { get; init; }
 
     public string? AdminPasswordSetting { get; init; } = AdminPassword;
 
@@ -33,6 +36,12 @@ internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = n
         if (logs is not null)
         {
             builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(logs).AddFilter<RecordedLogs>(null, LogLevel.Trace));
+        }
+
+        if (LostCommit is not null)
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(LostCommit)
+                .AddSingleton(typeof(IDbContextOptionsConfiguration<>), typeof(LostCommitConfiguration<>)));
         }
 
         if (clock is not null)

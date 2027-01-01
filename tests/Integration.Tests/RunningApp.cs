@@ -10,12 +10,14 @@ public sealed class RunningApp : IAsyncLifetime
 
     public MovableClock Clock { get; } = new();
 
+    public LostCommit LostCommit { get; } = new();
+
     public TestDatabase Database => _database ?? throw new InvalidOperationException("The app isn't started.");
 
     public async ValueTask InitializeAsync()
     {
         _database = await TestDatabase.CreateAsync();
-        _app = new WalletApp(Database.ConnectionString, clock: Clock);
+        _app = new WalletApp(Database.ConnectionString, clock: Clock) { LostCommit = LostCommit };
         _app.CreateClient();
     }
 

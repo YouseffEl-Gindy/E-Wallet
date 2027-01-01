@@ -15,7 +15,7 @@ internal sealed class LoginRequest
         var errors = new Dictionary<string, string[]>();
         if (Shared.PhoneNumber.Normalize(PhoneNumber) is null)
         {
-            errors["phoneNumber"] = [SignUpRequest.WrongPhoneNumber];
+            errors["phoneNumber"] = [Shared.PhoneNumber.WrongNumberMessage];
         }
 
         if (string.IsNullOrEmpty(Password))

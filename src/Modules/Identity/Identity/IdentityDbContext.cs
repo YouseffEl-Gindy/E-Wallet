@@ -1,6 +1,7 @@
 using System.Text;
-using Microsoft.AspNetCore.Identity;
+using EWallet.Identity.Contracts;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace EWallet.Identity;

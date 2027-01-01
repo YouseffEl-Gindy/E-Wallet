@@ -42,5 +42,6 @@ var endpoints = app.MapGroup("").RequireAuthorization().DisableCookieRedirect();
 endpoints.MapHealthChecks("/health").AllowAnonymous();
 endpoints.MapApiAntiforgery();
 endpoints.MapIdentityEndpoints();
+endpoints.MapTransactionsEndpoints();
 
 await app.RunAsync();

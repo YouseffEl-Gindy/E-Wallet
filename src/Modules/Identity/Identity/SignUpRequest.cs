@@ -5,8 +5,6 @@ namespace EWallet.Identity;
 /// <summary>What a new customer fills in. A class and not a record, so the password is never printed by accident.</summary>
 internal sealed class SignUpRequest
 {
-    public const string WrongPhoneNumber = "Enter an Egyptian mobile number, such as 01012345678.";
-
     private const int NationalIdLength = 14;
 
     public string? PhoneNumber { get; init; }
@@ -21,7 +19,7 @@ internal sealed class SignUpRequest
         var errors = new Dictionary<string, string[]>();
         if (Shared.PhoneNumber.Normalize(PhoneNumber) is null)
         {
-            errors["phoneNumber"] = [WrongPhoneNumber];
+            errors["phoneNumber"] = [Shared.PhoneNumber.WrongNumberMessage];
         }
 
         if (NationalId?.Length != NationalIdLength || !NationalId.All(char.IsAsciiDigit))

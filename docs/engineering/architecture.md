@@ -159,7 +159,7 @@ flowchart TB
 |---|---|---|---|
 | **Identity** | `identity` → Users (phone number, password hash, national ID number, role), Branches (credential) | Sign up, log in, who is calling and with which role, national ID lookup for branches | Wallets (create the wallet) |
 | **Wallets** | `wallets` → Wallets (phone number, ledger account ID) | Create a wallet, find wallet by phone number | Ledger (create the wallet's account) |
-| **Transactions** | `transactions` → Transactions (wallet, type, amount, status, failure reason, idempotency key, branch ID, identity confirmed, bank reference, timestamps) | Start top-up / withdraw / P2P, get status/history, **ApplyBankResult**, **CorrectToBankStatus** | Wallets, Ledger, BankIntegration |
+| **Transactions** | `transactions` → Transactions (wallet, type, amount, status, failure reason, idempotency key, branch ID, identity confirmed, bank reference, timestamps) | Start top-up / withdraw / P2P, get status/history, **ApplyBankResult**, **CorrectToBankStatus** | Wallets, Ledger, BankIntegration, Identity (only the names of the roles) |
 | **Ledger** | `ledger` → Accounts (Balance, HeldAmount), Holds, JournalEntries, EntryLines | Place / capture / release a hold, post a balanced journal entry, get balance / held / available | (none) |
 | **BankIntegration** | `bank` → OutboxMessages, ReceivedWebhooks | Enqueue a bank request (in the caller's transaction), get bank status | Transactions (ApplyBankResult) |
 | **Reconciliation** | `reconciliation` → Runs, Corrections, Discrepancies | Lists of corrections and discrepancies for the admin area, mark them as handled | Transactions, BankIntegration |

@@ -5,6 +5,9 @@ namespace EWallet.Shared;
 /// <summary>An Egyptian mobile number (PRD-007 AU-08).</summary>
 public static partial class PhoneNumber
 {
+    /// <summary>What to tell a person whose number isn't accepted.</summary>
+    public const string WrongNumberMessage = "Enter an Egyptian mobile number, such as 01012345678.";
+
     /// <summary>
     /// The number in its one standard form, 01XXXXXXXXX, or null if it isn't an Egyptian mobile number. It is accepted
     /// with 0, +20 or 0020 in front.

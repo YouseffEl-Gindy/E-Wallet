@@ -1,3 +1,4 @@
+using EWallet.Identity.Contracts;
 using EWallet.Shared;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
