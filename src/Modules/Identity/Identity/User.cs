@@ -9,10 +9,3 @@ internal sealed class User : IdentityUser<long>
     /// <summary>14 digits. Every customer has one. Personal data: never write it to a log (TDR-013).</summary>
     public string? NationalId { get; init; }
 }
-
-internal static class RoleNames
-{
-    public const string Customer = "Customer";
-    public const string Branch = "Branch";
-    public const string Admin = "Admin";
-}

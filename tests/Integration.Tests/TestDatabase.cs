@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Data.SqlClient;
 
 namespace EWallet.Integration.Tests;
@@ -31,6 +32,24 @@ public sealed class TestDatabase : IAsyncDisposable
     public Task<List<string>> QueryAsync(string sql) => QueryAsync(ConnectionString, sql);
 
     public static Task<List<string>> QueryServerAsync(string sql) => QueryAsync(ConnectionTo("master"), sql);
+
+    /// <summary>
+    /// Ends this connection's session on the server, and waits until it is really gone. It looks for the connection's own
+    /// ID, because SQL Server gives the number of an ended session to the next one.
+    /// </summary>
+    public static async Task LoseConnectionAsync(SqlConnection connection)
+    {
+        var session = connection.ServerProcessId;
+        var id = (await QueryServerAsync($"SELECT connection_id FROM sys.dm_exec_connections WHERE session_id = {session}"))[0];
+        await QueryServerAsync($"KILL {session}");
+
+        var time = Stopwatch.StartNew();
+        while ((await QueryServerAsync($"SELECT connection_id FROM sys.dm_exec_connections WHERE connection_id = '{id}'")).Count > 0)
+        {
+            Assert.True(time.Elapsed < TimeSpan.FromSeconds(10), "SQL Server didn't end the connection within 10 seconds.");
+            await Task.Delay(20);
+        }
+    }
 
     public async Task DropAsync() => await QueryServerAsync($"""
         IF DB_ID('{Name}') IS NOT NULL

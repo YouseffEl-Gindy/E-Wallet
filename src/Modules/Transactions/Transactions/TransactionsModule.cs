@@ -1,10 +1,20 @@
 using EWallet.Shared;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EWallet.Transactions;
 
 public static class TransactionsModule
 {
-    public static IServiceCollection AddTransactionsModule(this IServiceCollection services, string connectionString) =>
-        services.AddModuleDatabase<TransactionsDbContext>(connectionString, TransactionsDbContext.Schema);
+    public static IServiceCollection AddTransactionsModule(this IServiceCollection services, string connectionString)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+
+        return services
+            .AddModuleDatabase<TransactionsDbContext>(connectionString, TransactionsDbContext.Schema)
+            .AddScoped<Transfers>();
+    }
+
+    public static void MapTransactionsEndpoints(this IEndpointRouteBuilder endpoints) => TransferEndpoint.Map(endpoints);
 }

@@ -1,8 +1,6 @@
-using System.Data.Common;
-using System.Diagnostics;
 using EWallet.Shared;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EWallet.Integration.Tests;
@@ -146,7 +144,7 @@ public sealed class UnitOfWorkTests(UnitOfWorkTests.Tables tables) : IClassFixtu
     [Fact(DisplayName = "TDR-009 §8: when the answer to the commit is lost, the unit isn't run again, so money can't move twice")]
     public async Task Does_not_retry_a_lost_commit()
     {
-        _lostCommit.Enabled = true;
+        _lostCommit.AfterSaving = true;
 
         await Assert.ThrowsAsync<CommitResultUnknownException>(() => Unit.ExecuteAsync(() => SaveAsync("a", "b"), Cancellation));
 
@@ -172,25 +170,7 @@ public sealed class UnitOfWorkTests(UnitOfWorkTests.Tables tables) : IClassFixtu
         Assert.DoesNotContain("Server=", error.Message);
     }
 
-    /// <summary>
-    /// Ends this scope's session on the server, and waits until its connection is really gone. It looks for the
-    /// connection's own ID, because SQL Server gives the number of an ended session to the next one.
-    /// </summary>
-    private async Task LoseConnectionAsync()
-    {
-        var session = (await First.Database.SqlQueryRaw<int>("SELECT CAST(@@SPID AS int) AS Value").ToListAsync(Cancellation))[0];
-        var connection = (await First.Database.SqlQueryRaw<Guid>(
-            "SELECT connection_id AS Value FROM sys.dm_exec_connections WHERE session_id = @@SPID").ToListAsync(Cancellation))[0];
-        await TestDatabase.QueryServerAsync($"KILL {session}");
-
-        var time = Stopwatch.StartNew();
-        while ((await TestDatabase.QueryServerAsync(
-            $"SELECT connection_id FROM sys.dm_exec_connections WHERE connection_id = '{connection}'")).Count > 0)
-        {
-            Assert.True(time.Elapsed < TimeSpan.FromSeconds(10), "SQL Server didn't end the connection within 10 seconds.");
-            await Task.Delay(20, Cancellation);
-        }
-    }
+    private Task LoseConnectionAsync() => TestDatabase.LoseConnectionAsync((SqlConnection)First.Database.GetDbConnection());
 
     private async Task SaveAsync(string first, string second)
     {
@@ -242,12 +222,4 @@ public sealed class UnitOfWorkTests(UnitOfWorkTests.Tables tables) : IClassFixtu
     }
 
     /// <summary>The commit reaches the database, but the connection drops before the answer comes back.</summary>
-    private sealed class LostCommit : DbTransactionInterceptor
-    {
-        public bool Enabled { get; set; }
-
-        public override Task TransactionCommittedAsync(
-            DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default) =>
-            Enabled ? throw new TimeoutException("The answer to the commit was lost.") : Task.CompletedTask;
-    }
 }

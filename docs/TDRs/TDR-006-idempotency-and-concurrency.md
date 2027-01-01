@@ -24,7 +24,7 @@
 
 | Detail | Decision |
 |---|---|
-| Where the key comes from | The caller (branch app or customer app) generates it (e.g. a GUID) and sends it in an `Idempotency-Key` HTTP header. **Required** on top-up, withdraw and P2P. |
+| Where the key comes from | The caller (branch app or customer app) generates it and sends it in an `Idempotency-Key` HTTP header. **Required** on top-up, withdraw and P2P. It must be a **GUID**; anything else is rejected with 400. |
 | Key scope | Unique **per wallet**. |
 | Storage | On the transaction row, with a **unique index** on (wallet, idempotency key), so the database refuses a duplicate even when two identical requests arrive at the same millisecond. |
 | Duplicate response | Rejected (**Agreed**) with HTTP `409 Conflict`, including the original transaction's ID and status, so the caller can see what happened to the first request. |

@@ -42,7 +42,10 @@ A code is lowercase words with underscores that say what is wrong, and it never 
 | `wallet_not_found` | 404 | No wallet has this phone number |
 | `phone_number_used` | 409 | The phone number already has an account |
 | `national_id_used` | 409 | The national ID number already has an account |
+| `idempotency_key_used` | 409 | This wallet already has an operation with this key. `transactionId` and `transactionStatus` say what happened to it (`status` is the HTTP status) |
 | `branch_code_used` | 409 | The branch code is already used. Capital and small letters count as the same |
+| `insufficient_funds` | 422 | The amount is more than the available balance |
+| `transfer_to_self` | 422 | The recipient is the sender |
 
 An error without a code of its own gets the HTTP name of its status: `bad_request` for a request that can't be read, `unauthorized` for one without a login,
 `forbidden` for a role that may not do it, `not_found`, `method_not_allowed`, `unsupported_media_type`, `internal_server_error`.

@@ -1,3 +1,4 @@
+using EWallet.Identity.Contracts;
 using EWallet.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -30,7 +31,7 @@ internal static class CustomerLookupEndpoint
         if (PhoneNumber.Normalize(request.PhoneNumber) is not { } phoneNumber)
         {
             return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]> { ["phoneNumber"] = [SignUpRequest.WrongPhoneNumber] },
+                new Dictionary<string, string[]> { ["phoneNumber"] = [PhoneNumber.WrongNumberMessage] },
                 extensions: [new("code", "invalid_input")]);
         }
 
