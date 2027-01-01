@@ -6,5 +6,17 @@ internal sealed class WalletsDbContext(DbContextOptions<WalletsDbContext> option
 {
     public const string Schema = "wallets";
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema(Schema);
+    public DbSet<Wallet> Wallets => Set<Wallet>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+
+        modelBuilder.Entity<Wallet>(wallet =>
+        {
+            wallet.Property(w => w.PhoneNumber).HasMaxLength(11).IsUnicode(false);
+            wallet.HasIndex(w => w.PhoneNumber).IsUnique();
+            wallet.HasIndex(w => w.LedgerAccountId).IsUnique();
+        });
+    }
 }
