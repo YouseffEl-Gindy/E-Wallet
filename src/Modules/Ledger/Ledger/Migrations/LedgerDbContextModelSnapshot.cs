@@ -34,6 +34,9 @@ namespace EWallet.Ledger.Migrations
                     b.Property<long>("Balance")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("HeldAmount")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Kind")
                         .HasColumnType("int");
 
@@ -45,6 +48,10 @@ namespace EWallet.Ledger.Migrations
 
                     b.ToTable("Accounts", "ledger", t =>
                         {
+                            t.HasCheckConstraint("CK_Accounts_Available", "[Kind] <> 2 OR [Balance] - [HeldAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_Accounts_HeldAmount", "[HeldAmount] >= 0");
+
                             t.HasCheckConstraint("CK_Accounts_Kind", "[Kind] IN (1, 2)");
                         });
 
@@ -53,6 +60,7 @@ namespace EWallet.Ledger.Migrations
                         {
                             Id = 1L,
                             Balance = 0L,
+                            HeldAmount = 0L,
                             Kind = 1
                         });
                 });
@@ -95,6 +103,41 @@ namespace EWallet.Ledger.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("EWallet.Ledger.Hold", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique();
+
+                    b.ToTable("Holds", "ledger", t =>
+                        {
+                            t.HasCheckConstraint("CK_Holds_AmountMinor", "[AmountMinor] > 0");
+
+                            t.HasCheckConstraint("CK_Holds_Status", "[Status] IN (1, 2, 3)");
+                        });
+                });
+
             modelBuilder.Entity("EWallet.Ledger.JournalEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -130,6 +173,15 @@ namespace EWallet.Ledger.Migrations
                     b.HasOne("EWallet.Ledger.JournalEntry", null)
                         .WithMany("Lines")
                         .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EWallet.Ledger.Hold", b =>
+                {
+                    b.HasOne("EWallet.Ledger.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

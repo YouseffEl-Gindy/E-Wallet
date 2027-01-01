@@ -1,7 +1,7 @@
 # TDR-005: Two-Sided (Double-Entry) Ledger with Holds
 
 - **Status:** Accepted
-- **Date:** 2026-12-18 (revised 2026-12-18 after the owner's review, and 2026-12-31)
+- **Date:** 2026-12-18 (revised 2026-12-18 after the owner's review, 2026-12-31 and 2027-01-01)
 - **Related:** [PRD-001](../PRDs/PRD-001-e-wallet-overview.md), [PRD-002](../PRDs/PRD-002-top-up.md), [PRD-003](../PRDs/PRD-003-withdraw.md), [PRD-004](../PRDs/PRD-004-p2p-transfer.md), [PRD-006](../PRDs/PRD-006-reconciliation.md)
 
 ## Context
@@ -44,7 +44,7 @@ A **hold** is not a money movement, so it is **not** a journal entry. It is a se
 
 | Detail | Decision |
 |---|---|
-| Hold record | Account, transaction ID, amount, status (**Active**, **Captured**, **Released**). |
+| Hold record | Account, transaction ID, amount, status (**Active**, **Captured**, **Released**). A transaction has **at most one hold**, also after that hold is closed; the database refuses a second one. |
 | Placed | When a withdrawal is accepted (Pending). |
 | Captured | When the bank approves: the journal entry is posted and the hold is closed, in one database transaction. |
 | Released | When the bank fails, or can't be reached after the last attempt: the hold is closed, and nothing is posted. |
