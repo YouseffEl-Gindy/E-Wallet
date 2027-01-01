@@ -9,6 +9,8 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
 
     public DbSet<Account> Accounts => Set<Account>();
 
+    public DbSet<Hold> Holds => Set<Hold>();
+
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -29,12 +31,28 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
 
         modelBuilder.Entity<Account>(account =>
         {
-            account.ToTable("Accounts", table => table.HasCheckConstraint(
-                "CK_Accounts_Kind", $"[Kind] IN ({(int)AccountKind.Asset}, {(int)AccountKind.Liability})"));
+            account.ToTable("Accounts", table =>
+            {
+                table.HasCheckConstraint("CK_Accounts_Kind", $"[Kind] IN ({(int)AccountKind.Asset}, {(int)AccountKind.Liability})");
+                table.HasCheckConstraint("CK_Accounts_HeldAmount", "[HeldAmount] >= 0");
+                table.HasCheckConstraint("CK_Accounts_Available", $"[Kind] <> {(int)AccountKind.Liability} OR [Balance] - [HeldAmount] >= 0");
+            });
 
             // There is one company bank account, and it is the only asset (TDR-005).
             account.HasIndex(a => a.Kind).IsUnique().HasFilter($"[Kind] = {(int)AccountKind.Asset}");
             account.HasData(new Account { Id = ILedger.CompanyBankAccountId, Kind = AccountKind.Asset });
+        });
+
+        modelBuilder.Entity<Hold>(hold =>
+        {
+            hold.ToTable("Holds", table =>
+            {
+                table.HasCheckConstraint("CK_Holds_AmountMinor", "[AmountMinor] > 0");
+                table.HasCheckConstraint(
+                    "CK_Holds_Status", $"[Status] IN ({(int)HoldStatus.Active}, {(int)HoldStatus.Captured}, {(int)HoldStatus.Released})");
+            });
+            hold.HasIndex(h => h.TransactionId).IsUnique();
+            hold.HasOne<Account>().WithMany().HasForeignKey(h => h.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // The triggers are created in a migration. They refuse every change to history, also one that skips SaveChanges

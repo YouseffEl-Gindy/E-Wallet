@@ -285,7 +285,7 @@ public sealed class LedgerTests(RunningApp app) : IClassFixture<RunningApp>
     private async Task<long> GetBalanceAsync(long account)
     {
         await using var scope = app.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<ILedger>().GetBalanceAsync(account, Cancellation);
+        return (await scope.ServiceProvider.GetRequiredService<ILedger>().GetBalanceAsync(account, Cancellation)).BalanceMinor;
     }
 
     private async Task PostAsync(JournalLine[] lines, Guid? transaction = null)
