@@ -70,7 +70,9 @@ is retried, not just one statement. When the connection is lost (Agreed, 2027-01
 
 - **Before the commit:** nothing is saved, so the whole work runs again.
 - **During the commit:** nobody knows whether everything was saved or nothing. The work is **never** run again, because
-  that could move the money twice. The caller hears that the result is unknown, and checks what was saved.
+  that could move the money twice. The caller hears that the result is unknown. An operation that moves or holds money
+  then checks what was saved, and answers with that. Any other one, such as a sign-up, answers with an error, and
+  repeating it is safe.
 - **While cleaning up the transaction:** this error never replaces the first one. If everything was already saved, the
   operation counts as done. The cleanup error is written to the log as a warning.
 

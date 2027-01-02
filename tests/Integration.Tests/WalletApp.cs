@@ -23,6 +23,8 @@ internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = n
 
     public LostCommit? LostCommit { get; init; }
 
+    public FailingCleanup? FailingCleanup { get; init; }
+
     public string? AdminPasswordSetting { get; init; } = AdminPassword;
 
     public string? BankKeySetting { get; init; } = BankKey;
@@ -48,6 +50,12 @@ internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = n
         {
             builder.ConfigureTestServices(services => services.AddSingleton(LostCommit)
                 .AddSingleton(typeof(IDbContextOptionsConfiguration<>), typeof(LostCommitConfiguration<>)));
+        }
+
+        if (FailingCleanup is not null)
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(FailingCleanup)
+                .AddSingleton(typeof(IDbContextOptionsConfiguration<>), typeof(FailingCleanupConfiguration<>)));
         }
 
         if (clock is not null)

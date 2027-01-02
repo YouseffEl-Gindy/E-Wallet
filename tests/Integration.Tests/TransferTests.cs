@@ -329,6 +329,26 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         await AssertLedgerIsRightAsync();
     }
 
+    [Fact(DisplayName = "T025-AC-07: also when the cleanup fails after a lost commit answer, the customer hears that the money was sent, once")]
+    public async Task Lost_answer_and_failed_cleanup()
+    {
+        using var sender = await app.CreateCustomerWithMoneyAsync(10000);
+        using var recipient = await app.CreateCustomerWithMoneyAsync();
+        var key = Guid.NewGuid().ToString();
+        app.LostCommit.AfterSaving = true;
+        app.FailingCleanup.OfTheTransaction = true;
+
+        var id = await AssertSentAsync(sender.SendAsync(recipient.Phone, 1000, key));
+
+        Assert.False(app.LostCommit.AfterSaving, "The connection wasn't broken.");
+        Assert.False(app.FailingCleanup.OfTheTransaction, "The cleanup didn't fail.");
+        Assert.Equal(new AccountBalance(9000, 0), await GetBalanceAsync(sender));
+        Assert.Equal(new AccountBalance(1000, 0), await GetBalanceAsync(recipient));
+        AssertIsFirst(id, await AssertRefusedAsync(
+            HttpStatusCode.Conflict, "idempotency_key_used", () => sender.SendAsync(recipient.Phone, 1000, key)));
+        await AssertLedgerIsRightAsync();
+    }
+
     [Fact(DisplayName = "T007-AC-12: when the connection breaks just before the commit, nothing is saved, and the same key works")]
     public async Task Lost_connection_before_saving()
     {
