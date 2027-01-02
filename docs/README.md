@@ -105,6 +105,7 @@ None. All the proposed details were approved too (2026-12-27).
 | 2027-01-01 | **Built [T009](engineering/tasks/T009/task.md).** Decided: Node.js stays at 24, ESLint checks the web app, the Vercel project is made right after the merge, and a typed amount has digits with at most 2 decimals and no commas. | TDR-019, tasks |
 | 2027-01-02 | **Built [T010](engineering/tasks/T010/task.md).** Decided: a form switches its button off while it is sent, so a double click sends one request, and the idempotency key protects a repeated send after a lost answer. From the review: a page checks that its user is still the one who is logged in, also right before sending money. | TDR-014, T018 |
 | 2027-01-02 | **Built [T011](engineering/tasks/T011/task.md).** Written down: the header and the setting of the bank's secret key, and the new error code. | TDR-017, TDR-018, tasks |
+| 2027-01-02 | **Planned [T025](engineering/tasks/T025/task.md)** (a cleanup error never hides a lost connection), done before T012. Decided: an error while cleaning up never replaces the first one, and when everything was saved, the operation counts as done. Written down: what happens when the connection is lost before and during the commit. | TDR-009, architecture, tasks |
 
 ## Glossary (short, beginner-friendly)
 
