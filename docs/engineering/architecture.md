@@ -324,6 +324,7 @@ sequenceDiagram
 | Forged webhook | Rejected: HMAC signature check fails. | TDR-010 |
 | Signed webhook with a reference we don't know | Stored and logged as an error; nothing changes; answered 200. | TDR-010 |
 | The bank refuses our request as invalid (HTTP 4xx) | Failed at once with the reason "technical error"; any hold is released; the message is Abandoned; an error is logged. | TDR-009 |
+| The connection to the database is lost | Before the commit, the whole work runs again. During the commit, it is never run again: the caller checks what was saved. An error while cleaning up never hides the first one. | TDR-009 |
 | Same request sent twice (same idempotency key) | The second is rejected by the unique index. | TDR-006 |
 | Two debits on the same wallet at the same moment | Serialized by the account row lock; the second sees the reduced available balance. | TDR-006 |
 | A bug tries to overspend | `CHECK (Balance − HeldAmount ≥ 0)` refuses it; the transaction rolls back. | TDR-005 |

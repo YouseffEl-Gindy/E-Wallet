@@ -1,7 +1,7 @@
 # TDR-009: Retry and Fault Tolerance for Bank Communication
 
 - **Status:** Accepted
-- **Date:** 2026-12-18
+- **Date:** 2026-12-18 (revised 2027-01-02)
 - **Related:** [TDR-007](TDR-007-transactional-outbox.md), [TDR-008](TDR-008-background-worker-technology.md), [TDR-010](TDR-010-bank-simulator-and-webhooks.md), [TDR-011](TDR-011-reconciliation-job.md)
 
 ## Context
@@ -66,7 +66,13 @@ job is done; the **reconciliation job** ([TDR-011](TDR-011-reconciliation-job.md
 
 **8. Database hiccups.** SQL Server transient errors are retried with EF Core's SQL Server retrying execution strategy.
 Because we use explicit transactions, each unit of work is wrapped in the execution strategy, so the whole transaction
-is retried, not just one statement.
+is retried, not just one statement. When the connection is lost (Agreed, 2027-01-02):
+
+- **Before the commit:** nothing is saved, so the whole work runs again.
+- **During the commit:** nobody knows whether everything was saved or nothing. The work is **never** run again, because
+  that could move the money twice. The caller hears that the result is unknown, and checks what was saved.
+- **While cleaning up the transaction:** this error never replaces the first one. If everything was already saved, the
+  operation counts as done. The cleanup error is written to the log as a warning.
 
 ## Consequences
 

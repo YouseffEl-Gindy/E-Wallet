@@ -19,6 +19,7 @@ A task's current status is in its own file.
 | [T010](T010/task.md) | Customer pages | T008, T009 |
 | **C. Bank, top-up and withdraw** | | |
 | [T011](T011/task.md) | Bank simulator: requests and scenarios | T006 |
+| [T025](T025/task.md) | A cleanup error never hides a lost connection (a fix in `Shared`). **Done before T012** | T002 |
 | [T012](T012/task.md) | Bank simulator: delayed webhooks | T011 |
 | [T013](T013/task.md) | Top-up | T006, T007 |
 | [T014](T014/task.md) | Outbox worker | T011, T013 |
