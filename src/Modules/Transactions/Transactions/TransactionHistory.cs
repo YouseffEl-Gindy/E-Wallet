@@ -3,7 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EWallet.Transactions;
 
-/// <summary>What a customer may see of their own transactions, including the transfers they received (PRD-007 WA-09).</summary>
+/// <summary>
+/// What a customer may see of their own transactions, including the transfers they received (PRD-007 WA-09), and a branch of
+/// the operations it made (PRD-007 §3).
+/// </summary>
 internal sealed class TransactionHistory(TransactionsDbContext database, IWallets wallets)
 {
     private const int PageSize = 20;
@@ -19,6 +22,13 @@ internal sealed class TransactionHistory(TransactionsDbContext database, IWallet
             ? (await DescribeAsync(walletId, [transaction], cancellationToken))[0]
             : null;
     }
+
+    /// <summary>One operation that this branch made, or null if it doesn't exist or someone else made it.</summary>
+    public async Task<TransactionResponse?> FindForBranchAsync(long branchId, Guid id, CancellationToken cancellationToken) =>
+        await database.Transactions.AsNoTracking()
+            .SingleOrDefaultAsync(transaction => transaction.Id == id && transaction.BranchId == branchId, cancellationToken) is { } transaction
+            ? (await DescribeAsync(transaction.WalletId, [transaction], cancellationToken))[0]
+            : null;
 
     /// <summary>The newest transactions, or the ones that follow <paramref name="after"/>. Null if that one isn't the customer's.</summary>
     /// <param name="phoneNumber">Of the logged-in customer, in its standard form.</param>

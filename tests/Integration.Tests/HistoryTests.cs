@@ -43,7 +43,7 @@ public sealed class HistoryTests(RunningApp app) : IClassFixture<RunningApp>
         }
     }
 
-    // 1 = top-up, 2 = withdrawal. 1 = Pending, 2 = Completed, 3 = Failed. No API makes these yet (T013, T016).
+    // 1 = top-up, 2 = withdrawal. 1 = Pending, 2 = Completed, 3 = Failed.
     [Theory(DisplayName = "T008, How 2: a top-up and a withdrawal show their status, the reason if they Failed, and no other person")]
     [InlineData(1, 1, null, "TopUp", "Pending", null)]
     [InlineData(1, 2, null, "TopUp", "Completed", null)]
@@ -173,7 +173,7 @@ public sealed class HistoryTests(RunningApp app) : IClassFixture<RunningApp>
         }
     }
 
-    [Fact(DisplayName = "T008-AC-07: a branch and an admin get 403 on the list and on one transaction, and someone who isn't logged in gets 401")]
+    [Fact(DisplayName = "T008-AC-07: a branch gets 403 on the list, an admin on one transaction too, and someone who isn't logged in gets 401")]
     public async Task Only_for_customers()
     {
         using var customer = await app.CreateCustomerWithMoneyAsync();
@@ -185,10 +185,13 @@ public sealed class HistoryTests(RunningApp app) : IClassFixture<RunningApp>
 
         foreach (var address in new[] { Address, $"{Address}/{id}" })
         {
-            await Problem.AssertAsync(await branch.GetAsync(address, Cancellation), HttpStatusCode.Forbidden, "forbidden");
             await Problem.AssertAsync(await admin.GetAsync(address, Cancellation), HttpStatusCode.Forbidden, "forbidden");
             await Problem.AssertAsync(await nobody.GetAsync(address, Cancellation), HttpStatusCode.Unauthorized, "unauthorized");
         }
+
+        // One transaction is open to the branch that made it (T013-AC-12).
+        await Problem.AssertAsync(await branch.GetAsync(Address, Cancellation), HttpStatusCode.Forbidden, "forbidden");
+        await Problem.AssertAsync(await branch.GetAsync($"{Address}/{id}", Cancellation), HttpStatusCode.NotFound, "not_found");
     }
 
     private static async Task<JsonElement> GetAsync(CustomerWithMoney customer, string address)
@@ -215,7 +218,7 @@ public sealed class HistoryTests(RunningApp app) : IClassFixture<RunningApp>
         return (await answer.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("transactionId").GetGuid();
     }
 
-    /// <summary>Saves a transaction directly, with a time of our choice. With a recipient it is a transfer.</summary>
+    /// <summary>Saves a transaction directly, with a time of our choice. With a recipient it is a transfer, otherwise branch 0 made it.</summary>
     private async Task<Guid> SaveAsync(
         long walletId, long? recipientWalletId, DateTimeOffset createdAt, int type = 1, int status = 2, int? failureReason = null)
     {
@@ -223,9 +226,10 @@ public sealed class HistoryTests(RunningApp app) : IClassFixture<RunningApp>
         var time = createdAt.ToString("O", CultureInfo.InvariantCulture);
         await app.Database.QueryAsync($"""
             INSERT INTO transactions.Transactions
-                (Id, WalletId, RecipientWalletId, Type, AmountMinor, Status, FailureReason, IdempotencyKey, CreatedAt, FinishedAt)
+                (Id, WalletId, RecipientWalletId, Type, AmountMinor, Status, FailureReason, IdempotencyKey, CreatedAt, FinishedAt, BranchId)
             VALUES ('{id}', {walletId}, {recipientWalletId?.ToString(CultureInfo.InvariantCulture) ?? "NULL"}, {(recipientWalletId is null ? type : 3)},
-                1000, {status}, {failureReason?.ToString(CultureInfo.InvariantCulture) ?? "NULL"}, NEWID(), '{time}', {(status == 1 ? "NULL" : $"'{time}'")})
+                1000, {status}, {failureReason?.ToString(CultureInfo.InvariantCulture) ?? "NULL"}, NEWID(), '{time}', {(status == 1 ? "NULL" : $"'{time}'")},
+                {(recipientWalletId is null ? "0" : "NULL")})
             """);
         return id;
     }

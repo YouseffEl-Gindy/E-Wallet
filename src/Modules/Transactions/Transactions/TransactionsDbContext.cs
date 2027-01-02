@@ -34,8 +34,13 @@ internal sealed class TransactionsDbContext(DbContextOptions<TransactionsDbConte
                     "CK_Transactions_RecipientWalletId",
                     $"([Type] = {(int)TransactionType.Transfer} AND [RecipientWalletId] IS NOT NULL AND [RecipientWalletId] <> [WalletId]) "
                     + $"OR ([Type] <> {(int)TransactionType.Transfer} AND [RecipientWalletId] IS NULL)");
+                table.HasCheckConstraint(
+                    "CK_Transactions_BranchId",
+                    $"([Type] = {(int)TransactionType.Transfer} AND [BranchId] IS NULL) "
+                    + $"OR ([Type] <> {(int)TransactionType.Transfer} AND [BranchId] IS NOT NULL)");
             });
             transaction.Property(t => t.Id).ValueGeneratedNever();
+            transaction.Property(t => t.BankReference).HasMaxLength(100);
             transaction.HasIndex(t => new { t.WalletId, t.IdempotencyKey }).IsUnique();
             // For the transfers that a customer received. The index above finds the customer's own operations.
             transaction.HasIndex(t => t.RecipientWalletId);

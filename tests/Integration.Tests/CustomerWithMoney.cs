@@ -47,9 +47,15 @@ internal static class CustomersWithMoney
     public static Task<HttpResponseMessage> SendMoneyAsync(this HttpClient browser, string? phoneNumber, long? amountMinor, string? key = null) =>
         browser.PostTransferAsync(JsonSerializer.Serialize(new { phoneNumber, amountMinor }), key ?? Guid.NewGuid().ToString());
 
-    public static async Task<HttpResponseMessage> PostTransferAsync(this HttpClient browser, string body, string? key)
+    public static Task<HttpResponseMessage> TopUpAsync(this HttpClient branch, string? phoneNumber, long? amountMinor, string? key = null) =>
+        branch.PostOperationAsync("/api/top-ups", JsonSerializer.Serialize(new { phoneNumber, amountMinor }), key ?? Guid.NewGuid().ToString());
+
+    public static Task<HttpResponseMessage> PostTransferAsync(this HttpClient browser, string body, string? key) =>
+        browser.PostOperationAsync("/api/transfers", body, key);
+
+    public static async Task<HttpResponseMessage> PostOperationAsync(this HttpClient browser, string address, string body, string? key)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/transfers") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        using var request = new HttpRequestMessage(HttpMethod.Post, address) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         if (key is not null)
         {
             request.Headers.TryAddWithoutValidation("Idempotency-Key", key);

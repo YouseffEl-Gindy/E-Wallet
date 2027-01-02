@@ -9,14 +9,6 @@ namespace EWallet.Integration.Tests;
 
 public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
 {
-    private const string EverythingSaved = """
-        SELECT CONCAT('transaction ', Id, ' ', WalletId, ' ', Status) FROM transactions.Transactions
-        UNION ALL SELECT CONCAT('account ', Id, ' ', Balance, ' ', HeldAmount) FROM ledger.Accounts
-        UNION ALL SELECT CONCAT('entry ', Id, ' ', TransactionId) FROM ledger.JournalEntries
-        UNION ALL SELECT CONCAT('line ', Id, ' ', AccountId, ' ', Side, ' ', AmountMinor) FROM ledger.EntryLines
-        ORDER BY 1
-        """;
-
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Theory(DisplayName = "T007-AC-01: a transfer moves exactly the amount at once, and the ledger total and the bank account don't change")]
@@ -27,7 +19,7 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
     {
         using var sender = await app.CreateCustomerWithMoneyAsync(10005);
         using var recipient = await app.CreateCustomerWithMoneyAsync(500);
-        var bank = await GetBankBalanceAsync();
+        var bank = await app.GetBankBalanceAsync();
         var key = Guid.NewGuid();
 
         var answer = await sender.SendAsync(prefix + recipient.Phone[1..], 3005, key.ToString());
@@ -36,10 +28,10 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         var body = await answer.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         var id = body.GetProperty("transactionId").GetGuid();
         Assert.Equal("Completed", body.GetProperty("status").GetString());
-        Assert.Equal(new AccountBalance(7000, 0), await GetBalanceAsync(sender));
-        Assert.Equal(new AccountBalance(3505, 0), await GetBalanceAsync(recipient));
-        Assert.Equal(bank, await GetBankBalanceAsync());
-        await AssertLedgerIsRightAsync();
+        Assert.Equal(new AccountBalance(7000, 0), await app.GetBalanceAsync(sender));
+        Assert.Equal(new AccountBalance(3505, 0), await app.GetBalanceAsync(recipient));
+        Assert.Equal(bank, await app.GetBankBalanceAsync());
+        await app.AssertLedgerIsRightAsync();
 
         // 3 = transfer, 2 = Completed.
         Assert.Equal(
@@ -62,10 +54,10 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         using var sender = await app.CreateCustomerWithMoneyAsync(10000);
         using var recipient = await app.CreateCustomerWithMoneyAsync();
 
-        await AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "insufficient_funds", () => sender.SendAsync(recipient.Phone, 10001));
+        await app.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "insufficient_funds", () => sender.SendAsync(recipient.Phone, 10001));
 
         await AssertSentAsync(sender.SendAsync(recipient.Phone, 10000));
-        Assert.Equal(new AccountBalance(0, 0), await GetBalanceAsync(sender));
+        Assert.Equal(new AccountBalance(0, 0), await app.GetBalanceAsync(sender));
     }
 
     [Theory(DisplayName = "T007-AC-03: a transfer to the sender's own number is rejected with 422 in every accepted form")]
@@ -76,7 +68,7 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
     {
         using var sender = await app.CreateCustomerWithMoneyAsync(10000);
 
-        await AssertRefusedAsync(
+        await app.AssertRefusedAsync(
             HttpStatusCode.UnprocessableEntity, "transfer_to_self", () => sender.SendAsync(prefix + sender.Phone[1..], 1000));
     }
 
@@ -85,7 +77,7 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
     {
         using var sender = await app.CreateCustomerWithMoneyAsync(10000);
 
-        await AssertRefusedAsync(HttpStatusCode.NotFound, "wallet_not_found", () => sender.SendAsync(Accounts.NewPhone(), 1000));
+        await app.AssertRefusedAsync(HttpStatusCode.NotFound, "wallet_not_found", () => sender.SendAsync(Accounts.NewPhone(), 1000));
     }
 
     [Fact(DisplayName = "T007-AC-05: with 100 EGP and a hold of 70 EGP, 31 EGP is rejected and 30 EGP works")]
@@ -95,10 +87,10 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         using var recipient = await app.CreateCustomerWithMoneyAsync();
         await app.InUnitAsync(ledger => ledger.PlaceHoldAsync(Guid.NewGuid(), sender.Wallet.LedgerAccountId, 7000, Cancellation));
 
-        await AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "insufficient_funds", () => sender.SendAsync(recipient.Phone, 3100));
+        await app.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "insufficient_funds", () => sender.SendAsync(recipient.Phone, 3100));
 
         await AssertSentAsync(sender.SendAsync(recipient.Phone, 3000));
-        Assert.Equal(new AccountBalance(7000, 7000), await GetBalanceAsync(sender));
+        Assert.Equal(new AccountBalance(7000, 7000), await app.GetBalanceAsync(sender));
     }
 
     [Fact(DisplayName = "T007-AC-06: a repeated key gets 409 with the first transaction's ID and status, whatever else is in the request")]
@@ -119,11 +111,11 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         ];
         foreach (var (phone, amount, sameKey) in repeated)
         {
-            AssertIsFirst(id, await AssertRefusedAsync(
+            AssertIsFirst(id, await app.AssertRefusedAsync(
                 HttpStatusCode.Conflict, "idempotency_key_used", () => sender.SendAsync(phone, amount, sameKey)));
         }
 
-        Assert.Equal(new AccountBalance(4000, 0), await GetBalanceAsync(sender));
+        Assert.Equal(new AccountBalance(4000, 0), await app.GetBalanceAsync(sender));
     }
 
     [Fact(DisplayName = "T007-AC-06: the same request at the same moment moves the money once, and the others get 409")]
@@ -146,10 +138,10 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
             }
 
             // In the last round the first request takes all the money, and the others still hear about the key.
-            Assert.Equal(new AccountBalance(10000 - (round * 5000), 0), await GetBalanceAsync(sender));
+            Assert.Equal(new AccountBalance(10000 - (round * 5000), 0), await app.GetBalanceAsync(sender));
         }
 
-        await AssertLedgerIsRightAsync();
+        await app.AssertLedgerIsRightAsync();
     }
 
     [Fact(DisplayName = "TDR-006: two customers can use the same key, because it is unique per wallet")]
@@ -194,8 +186,8 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
             return;
         }
 
-        var problem = await AssertRefusedAsync(HttpStatusCode.BadRequest, "invalid_input", () => sender.SendAsync(recipient.Phone, amountMinor));
-        Assert.Equal(["amountMinor"], FieldsOf(problem));
+        var problem = await app.AssertRefusedAsync(HttpStatusCode.BadRequest, "invalid_input", () => sender.SendAsync(recipient.Phone, amountMinor));
+        Assert.Equal(["amountMinor"], SavedState.FieldsOf(problem));
     }
 
     [Theory(DisplayName = "T007-AC-09: without an Idempotency-Key, or with one that isn't a GUID, the transfer is rejected with 400")]
@@ -208,10 +200,10 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         using var sender = await app.CreateCustomerWithMoneyAsync(10000);
         using var recipient = await app.CreateCustomerWithMoneyAsync();
 
-        var problem = await AssertRefusedAsync(
+        var problem = await app.AssertRefusedAsync(
             HttpStatusCode.BadRequest, "invalid_input", () => sender.Browser.PostTransferAsync(JsonSerializer.Serialize(new { phoneNumber = recipient.Phone, amountMinor = 1000 }), key));
 
-        Assert.Equal(["Idempotency-Key"], FieldsOf(problem));
+        Assert.Equal(["Idempotency-Key"], SavedState.FieldsOf(problem));
     }
 
     [Fact(DisplayName = "PRD-004 §3: the recipient is checked before the amount, and two wrong fields are named at once")]
@@ -219,10 +211,10 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
     {
         using var sender = await app.CreateCustomerWithMoneyAsync(10000);
 
-        await AssertRefusedAsync(HttpStatusCode.NotFound, "wallet_not_found", () => sender.SendAsync(Accounts.NewPhone(), 1));
-        await AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "transfer_to_self", () => sender.SendAsync(sender.Phone, 1));
-        var problem = await AssertRefusedAsync(HttpStatusCode.BadRequest, "invalid_input", () => sender.SendAsync("01312345678", 1));
-        Assert.Equal(["amountMinor", "phoneNumber"], FieldsOf(problem));
+        await app.AssertRefusedAsync(HttpStatusCode.NotFound, "wallet_not_found", () => sender.SendAsync(Accounts.NewPhone(), 1));
+        await app.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "transfer_to_self", () => sender.SendAsync(sender.Phone, 1));
+        var problem = await app.AssertRefusedAsync(HttpStatusCode.BadRequest, "invalid_input", () => sender.SendAsync("01312345678", 1));
+        Assert.Equal(["amountMinor", "phoneNumber"], SavedState.FieldsOf(problem));
     }
 
     [Theory(DisplayName = "TDR-004: an amount that isn't a whole number of minor units is rejected with 400")]
@@ -235,7 +227,7 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         using var sender = await app.CreateCustomerWithMoneyAsync(10000);
         using var recipient = await app.CreateCustomerWithMoneyAsync();
 
-        await AssertRefusedAsync(HttpStatusCode.BadRequest, "bad_request", () =>
+        await app.AssertRefusedAsync(HttpStatusCode.BadRequest, "bad_request", () =>
             sender.Browser.PostTransferAsync($$"""{"phoneNumber": "{{recipient.Phone}}", "amountMinor": {{amount}}}""", Guid.NewGuid().ToString()));
     }
 
@@ -257,8 +249,8 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
             await Problem.AssertAsync(refused, HttpStatusCode.UnprocessableEntity, "insufficient_funds");
         }
 
-        Assert.Equal(new AccountBalance(2000, 0), await GetBalanceAsync(sender));
-        await AssertLedgerIsRightAsync();
+        Assert.Equal(new AccountBalance(2000, 0), await app.GetBalanceAsync(sender));
+        await app.AssertLedgerIsRightAsync();
     }
 
     [Fact(DisplayName = "TDR-006: transfers in both directions at the same moment all work")]
@@ -271,9 +263,9 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
             number => number % 2 == 0 ? () => first.SendAsync(second.Phone, 300) : () => second.SendAsync(first.Phone, 200))]);
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.OK, answer.StatusCode));
-        Assert.Equal(new AccountBalance(9000, 0), await GetBalanceAsync(first));
-        Assert.Equal(new AccountBalance(11000, 0), await GetBalanceAsync(second));
-        await AssertLedgerIsRightAsync();
+        Assert.Equal(new AccountBalance(9000, 0), await app.GetBalanceAsync(first));
+        Assert.Equal(new AccountBalance(11000, 0), await app.GetBalanceAsync(second));
+        await app.AssertLedgerIsRightAsync();
     }
 
     [Fact(DisplayName = "T007-AC-11: a branch and an admin get 403, and someone who isn't logged in gets 401")]
@@ -284,9 +276,9 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         using var admin = await app.CreateAdminAsync();
         using var nobody = app.CreateBrowser();
 
-        await AssertRefusedAsync(HttpStatusCode.Forbidden, "forbidden", () => branch.SendMoneyAsync(recipient.Phone, 1000));
-        await AssertRefusedAsync(HttpStatusCode.Forbidden, "forbidden", () => admin.SendMoneyAsync(recipient.Phone, 1000));
-        await AssertRefusedAsync(HttpStatusCode.Unauthorized, "unauthorized", () => nobody.SendMoneyAsync(recipient.Phone, 1000));
+        await app.AssertRefusedAsync(HttpStatusCode.Forbidden, "forbidden", () => branch.SendMoneyAsync(recipient.Phone, 1000));
+        await app.AssertRefusedAsync(HttpStatusCode.Forbidden, "forbidden", () => admin.SendMoneyAsync(recipient.Phone, 1000));
+        await app.AssertRefusedAsync(HttpStatusCode.Unauthorized, "unauthorized", () => nobody.SendMoneyAsync(recipient.Phone, 1000));
         branch.Dispose();
     }
 
@@ -300,7 +292,7 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         await app.Database.QueryAsync("ALTER TABLE ledger.EntryLines WITH NOCHECK ADD CONSTRAINT Refuse_this CHECK (AmountMinor <> 1234)");
         try
         {
-            await AssertRefusedAsync(
+            await app.AssertRefusedAsync(
                 HttpStatusCode.InternalServerError, "internal_server_error", () => sender.SendAsync(recipient.Phone, 1234, key));
         }
         finally
@@ -322,11 +314,11 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         var id = await AssertSentAsync(sender.SendAsync(recipient.Phone, 1000, key));
 
         Assert.False(app.LostCommit.AfterSaving, "The connection wasn't broken.");
-        Assert.Equal(new AccountBalance(9000, 0), await GetBalanceAsync(sender));
-        Assert.Equal(new AccountBalance(1000, 0), await GetBalanceAsync(recipient));
-        AssertIsFirst(id, await AssertRefusedAsync(
+        Assert.Equal(new AccountBalance(9000, 0), await app.GetBalanceAsync(sender));
+        Assert.Equal(new AccountBalance(1000, 0), await app.GetBalanceAsync(recipient));
+        AssertIsFirst(id, await app.AssertRefusedAsync(
             HttpStatusCode.Conflict, "idempotency_key_used", () => sender.SendAsync(recipient.Phone, 1000, key)));
-        await AssertLedgerIsRightAsync();
+        await app.AssertLedgerIsRightAsync();
     }
 
     [Fact(DisplayName = "T025-AC-07: also when the cleanup fails after a lost commit answer, the customer hears that the money was sent, once")]
@@ -342,11 +334,11 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
 
         Assert.False(app.LostCommit.AfterSaving, "The connection wasn't broken.");
         Assert.False(app.FailingCleanup.OfTheTransaction, "The cleanup didn't fail.");
-        Assert.Equal(new AccountBalance(9000, 0), await GetBalanceAsync(sender));
-        Assert.Equal(new AccountBalance(1000, 0), await GetBalanceAsync(recipient));
-        AssertIsFirst(id, await AssertRefusedAsync(
+        Assert.Equal(new AccountBalance(9000, 0), await app.GetBalanceAsync(sender));
+        Assert.Equal(new AccountBalance(1000, 0), await app.GetBalanceAsync(recipient));
+        AssertIsFirst(id, await app.AssertRefusedAsync(
             HttpStatusCode.Conflict, "idempotency_key_used", () => sender.SendAsync(recipient.Phone, 1000, key)));
-        await AssertLedgerIsRightAsync();
+        await app.AssertLedgerIsRightAsync();
     }
 
     [Fact(DisplayName = "T007-AC-12: when the connection breaks just before the commit, nothing is saved, and the same key works")]
@@ -357,23 +349,23 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         var key = Guid.NewGuid().ToString();
         app.LostCommit.BeforeSaving = true;
 
-        await AssertRefusedAsync(
+        await app.AssertRefusedAsync(
             HttpStatusCode.InternalServerError, "internal_server_error", () => sender.SendAsync(recipient.Phone, 1000, key));
 
         Assert.False(app.LostCommit.BeforeSaving, "The connection wasn't broken.");
         await AssertSentAsync(sender.SendAsync(recipient.Phone, 1000, key));
-        Assert.Equal(new AccountBalance(9000, 0), await GetBalanceAsync(sender));
-        await AssertLedgerIsRightAsync();
+        Assert.Equal(new AccountBalance(9000, 0), await app.GetBalanceAsync(sender));
+        await app.AssertLedgerIsRightAsync();
     }
 
     [Theory(DisplayName = "TDR-006: the database itself refuses a repeated key and a transaction that can't be right")]
     [InlineData("IdempotencyKey = (SELECT IdempotencyKey FROM transactions.Transactions WHERE Id = '{0}')", "IX_Transactions_WalletId_IdempotencyKey")]
     [InlineData("AmountMinor = 0", "CK_Transactions_AmountMinor")]
     [InlineData("Status = 4", "CK_Transactions_Status")]
-    [InlineData("Type = 4, RecipientWalletId = NULL", "CK_Transactions_Type")]
+    [InlineData("Type = 4, RecipientWalletId = NULL, BranchId = 1", "CK_Transactions_Type")]
     [InlineData("RecipientWalletId = NULL", "CK_Transactions_RecipientWalletId")]
     [InlineData("RecipientWalletId = WalletId", "CK_Transactions_RecipientWalletId")]
-    [InlineData("Type = 1", "CK_Transactions_RecipientWalletId")]
+    [InlineData("Type = 1, BranchId = 1", "CK_Transactions_RecipientWalletId")]
     [InlineData("Status = 3", "CK_Transactions_FailureReason")]
     [InlineData("Status = 3, FailureReason = 4", "CK_Transactions_FailureReason")]
     [InlineData("FailureReason = 1", "CK_Transactions_FailureReason")]
@@ -402,36 +394,4 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         Assert.Equal(id, problem.GetProperty("transactionId").GetGuid());
         Assert.Equal("Completed", problem.GetProperty("transactionStatus").GetString());
     }
-
-    private static IEnumerable<string> FieldsOf(JsonElement problem) =>
-        problem.GetProperty("errors").EnumerateObject().Select(error => error.Name).Order();
-
-    private async Task<JsonElement> AssertRefusedAsync(HttpStatusCode status, string code, Func<Task<HttpResponseMessage>> send)
-    {
-        var before = await app.Database.QueryAsync(EverythingSaved);
-
-        var problem = await Problem.AssertAsync(await send(), status, code);
-
-        Assert.Equal(before, await app.Database.QueryAsync(EverythingSaved));
-        return problem;
-    }
-
-    private Task<AccountBalance> GetBalanceAsync(CustomerWithMoney customer) => GetBalanceAsync(customer.Wallet.LedgerAccountId);
-
-    private Task<AccountBalance> GetBankBalanceAsync() => GetBalanceAsync(ILedger.CompanyBankAccountId);
-
-    private async Task<AccountBalance> GetBalanceAsync(long account)
-    {
-        await using var scope = app.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<ILedger>().GetBalanceAsync(account, Cancellation);
-    }
-
-    /// <summary>Debits = credits, every balance is the sum of its lines, and the company owes what it has (AC-GEN-06).</summary>
-    private async Task AssertLedgerIsRightAsync() => Assert.Equal(["0", "0", "0"], await app.Database.QueryAsync("""
-        SELECT SUM(IIF(Side = 1, AmountMinor, -AmountMinor)) FROM ledger.EntryLines
-        UNION ALL SELECT SUM(IIF(Kind = 1, Balance, -Balance)) FROM ledger.Accounts
-        UNION ALL SELECT COUNT(*) FROM (
-            SELECT a.Id FROM ledger.Accounts a LEFT JOIN ledger.EntryLines l ON l.AccountId = a.Id GROUP BY a.Id, a.Balance
-            HAVING a.Balance <> ISNULL(SUM(IIF(l.Side = a.Kind, l.AmountMinor, -l.AmountMinor)), 0)) wrong
-        """));
 }
