@@ -13,6 +13,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = ReadSetting("ConnectionStrings:Wallet");
 var bankKey = ReadSetting("Bank:ApiKey");
+var webhookAddress = ReadAddress("Bank:WebhookUrl");
+var webhookSecret = ReadSetting("Bank:WebhookSecret");
 
 builder.Services
     .AddIdentityModule(connectionString)
@@ -23,7 +25,7 @@ builder.Services
     .AddReconciliationModule(connectionString);
 
 // Not a module: it plays the external bank, and the wallet only reaches it by HTTP (TDR-017).
-builder.Services.AddBankSimulator(connectionString, bankKey);
+builder.Services.AddBankSimulator(connectionString, bankKey, webhookAddress, webhookSecret);
 
 builder.Services.AddApiErrors();
 builder.Services.AddApiAntiforgery();
@@ -54,3 +56,7 @@ await app.RunAsync();
 string ReadSetting(string name) => builder.Configuration[name] is { } value && !string.IsNullOrWhiteSpace(value)
     ? value
     : throw new InvalidOperationException($"The setting '{name}' is missing. See README.md.");
+
+Uri ReadAddress(string name) => Uri.TryCreate(ReadSetting(name), UriKind.Absolute, out var address) && address.Scheme is "http" or "https"
+    ? address
+    : throw new InvalidOperationException($"The setting '{name}' must be a full address that starts with http:// or https://. See README.md.");

@@ -16,6 +16,18 @@ internal enum BankStatus
     Failed = 3,
 }
 
+/// <summary>How the one try to send a webhook ended.</summary>
+internal enum WebhookResult
+{
+    Delivered = 1,
+
+    /// <summary>The wallet answered, but not with a 2xx.</summary>
+    ErrorAnswer = 2,
+
+    /// <summary>No connection, or no answer in time.</summary>
+    NoAnswer = 3,
+}
+
 /// <summary>One request in the bank's own records (BS-04).</summary>
 internal sealed class BankRequest
 {
@@ -38,6 +50,12 @@ internal sealed class BankRequest
 
     /// <summary>Set by an admin, and then it stays. Empty while nobody has changed the status.</summary>
     public BankStatus? ChangedStatus { get; set; }
+
+    /// <summary>When the webhook was sent. Empty while it is waiting, and always when the scenario sends none.</summary>
+    public DateTimeOffset? WebhookTriedAt { get; set; }
+
+    /// <summary>Stays empty after a try if the app stopped in the middle of it, or if the result couldn't be saved.</summary>
+    public WebhookResult? WebhookResult { get; set; }
 
     /// <summary>The bank's own name for the request.</summary>
     public string BankReference => $"BANK-{Id}";

@@ -52,6 +52,12 @@ namespace EWallet.BankSimulator.Migrations
                     b.Property<int>("Type")
                         .HasColumnType("int");
 
+                    b.Property<int?>("WebhookResult")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("WebhookTriedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Reference")
@@ -68,6 +74,10 @@ namespace EWallet.BankSimulator.Migrations
                             t.HasCheckConstraint("CK_Requests_Scenario", "[Scenario] BETWEEN 1 AND 5");
 
                             t.HasCheckConstraint("CK_Requests_Type", "[Type] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_Requests_WebhookResult", "[WebhookResult] IS NULL OR ([WebhookTriedAt] IS NOT NULL AND [WebhookResult] IN (1, 2, 3))");
+
+                            t.HasCheckConstraint("CK_Requests_WebhookTriedAt", "[WebhookTriedAt] IS NULL OR ([Scenario] IN (3, 4) AND [WebhookTriedAt] > [FinalAt])");
                         });
                 });
 

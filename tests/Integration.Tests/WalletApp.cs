@@ -19,6 +19,9 @@ internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = n
     /// <summary>Opens the addresses of the simulated bank.</summary>
     public const string BankKey = "key-of-the-bank";
 
+    /// <summary>Signs the webhooks.</summary>
+    public const string WebhookSecret = "secret-of-the-webhooks";
+
     public string? AdminNameSetting { get; init; } = AdminName;
 
     public LostCommit? LostCommit { get; init; }
@@ -28,6 +31,11 @@ internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = n
     public string? AdminPasswordSetting { get; init; } = AdminPassword;
 
     public string? BankKeySetting { get; init; } = BankKey;
+
+    /// <summary>Nobody listens there. A test that wants the webhooks gives the address of its <see cref="WebhookReceiver"/>.</summary>
+    public string? WebhookUrlSetting { get; init; } = "http://127.0.0.1:9/webhook";
+
+    public string? WebhookSecretSetting { get; init; } = WebhookSecret;
 
     /// <summary>A client that behaves like the web app in a new browser: it keeps the cookies and sends the antiforgery token.</summary>
     public HttpClient CreateBrowser() =>
@@ -41,6 +49,8 @@ internal sealed class WalletApp(string? connectionString, RecordedLogs? logs = n
         builder.UseSetting("Admin:UserName", AdminNameSetting ?? "");
         builder.UseSetting("Admin:Password", AdminPasswordSetting ?? "");
         builder.UseSetting("Bank:ApiKey", BankKeySetting ?? "");
+        builder.UseSetting("Bank:WebhookUrl", WebhookUrlSetting ?? "");
+        builder.UseSetting("Bank:WebhookSecret", WebhookSecretSetting ?? "");
         if (logs is not null)
         {
             builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(logs).AddFilter<RecordedLogs>(null, LogLevel.Trace));

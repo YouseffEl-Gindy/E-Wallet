@@ -30,6 +30,13 @@ internal sealed class BankSimulatorDbContext(DbContextOptions<BankSimulatorDbCon
                 table.HasCheckConstraint(
                     "CK_Requests_ChangedStatus",
                     $"[ChangedStatus] IN ({(int)BankStatus.Pending}, {(int)BankStatus.Approved}, {(int)BankStatus.Failed})");
+                var withWebhook = string.Join(", ", ScenarioRules.WithWebhook.Select(scenario => (int)scenario));
+                table.HasCheckConstraint(
+                    "CK_Requests_WebhookTriedAt",
+                    $"[WebhookTriedAt] IS NULL OR ([Scenario] IN ({withWebhook}) AND [WebhookTriedAt] > [FinalAt])");
+                var results = $"({(int)WebhookResult.Delivered}, {(int)WebhookResult.ErrorAnswer}, {(int)WebhookResult.NoAnswer})";
+                table.HasCheckConstraint(
+                    "CK_Requests_WebhookResult", $"[WebhookResult] IS NULL OR ([WebhookTriedAt] IS NOT NULL AND [WebhookResult] IN {results})");
             });
             request.HasIndex(r => r.Reference).IsUnique();
         });

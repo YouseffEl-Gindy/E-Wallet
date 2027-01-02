@@ -1,7 +1,7 @@
 # TDR-010: Bank Simulator and Asynchronous Results via Webhook
 
 - **Status:** Accepted. The rows Form, Storage and Protecting the control API are superseded by [TDR-017](TDR-017-bank-simulator-inside-the-wallet-app.md)
-- **Date:** 2026-12-18 (revised 2026-12-18 after the owner's review)
+- **Date:** 2026-12-18 (revised 2027-01-02)
 - **Related:** [PRD-005](../PRDs/PRD-005-bank-simulator.md), [TDR-007](TDR-007-transactional-outbox.md), [TDR-009](TDR-009-retry-and-fault-tolerance.md), [TDR-011](TDR-011-reconciliation-job.md)
 
 ## Context
@@ -28,7 +28,9 @@ simulator itself or by the request's content. Final results for Pending requests
 | Status change control | A control call to change a stored request's status (for testing reconciliation corrections). |
 | Delayed webhook | When it answers Pending, the simulator saves a "webhook due at" time; its own `BackgroundService` sends due webhooks ([TDR-008](TDR-008-background-worker-technology.md)). The delay is one of the options we choose through the control API; the default is 5 seconds, and it can be 0 to 300 (Agreed). |
 | "Webhook fails" scenario | The bank's record becomes Approved after the delay, but no webhook is sent. Reconciliation must find it. |
-| Webhook delivery attempts | Each webhook is tried **once**. Lost webhooks are recovered by reconciliation. |
+| Webhook delivery attempts | Each webhook is tried **once**. Lost webhooks are recovered by reconciliation. The try is saved **before** sending, so a webhook that is interrupted when the app stops is lost, and never sent twice. |
+| Webhook format | JSON in a `POST`. The header `X-Signature` has the HMAC-SHA256 of the raw body, as 64 small hexadecimal characters. An answer other than 2xx, also a redirect, or none within 10 seconds counts as not delivered. |
+| Webhook settings | `Bank:WebhookUrl` (the full address) and `Bank:WebhookSecret`. Without them the app doesn't start. |
 | Protecting the control API (**superseded by TDR-017**) | Available only in development / test environments, never in a real deployment. |
 
 ### Contract between wallet and simulator (Agreed, endpoint shapes only)

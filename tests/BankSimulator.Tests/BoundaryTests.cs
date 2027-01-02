@@ -35,7 +35,7 @@ public sealed class BoundaryTests
     [Fact(DisplayName = "TDR-017: the bank's records are in the schema bank_simulator")]
     public void Uses_its_own_schema()
     {
-        using var provider = new ServiceCollection().AddBankSimulator("Server=unused", "key").BuildServiceProvider();
+        using var provider = new ServiceCollection().AddBankSimulator("Server=unused", "key", new("http://unused"), "secret").BuildServiceProvider();
         using var scope = provider.CreateScope();
 
         var model = scope.ServiceProvider.GetRequiredService<BankSimulatorDbContext>().Model;
