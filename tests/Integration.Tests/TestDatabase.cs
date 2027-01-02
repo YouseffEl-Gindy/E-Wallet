@@ -29,7 +29,12 @@ public sealed class TestDatabase : IAsyncDisposable
         return database;
     }
 
-    public Task<List<string>> QueryAsync(string sql) => QueryAsync(ConnectionString, sql);
+    /// <summary>
+    /// A query of the test itself. Its connections have their own name, so they are never shared with the app: after
+    /// <see cref="LoseConnectionAsync"/>, a dead connection of the app can come back for a moment.
+    /// </summary>
+    public Task<List<string>> QueryAsync(string sql) =>
+        QueryAsync(new SqlConnectionStringBuilder(ConnectionString) { ApplicationName = "Test" }.ConnectionString, sql);
 
     public static Task<List<string>> QueryServerAsync(string sql) => QueryAsync(ConnectionTo("master"), sql);
 

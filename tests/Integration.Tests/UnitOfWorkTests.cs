@@ -2,6 +2,7 @@ using EWallet.Shared;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace EWallet.Integration.Tests;
 
@@ -11,6 +12,8 @@ public sealed class UnitOfWorkTests(UnitOfWorkTests.Tables tables) : IClassFixtu
     private const string SavedRows = "SELECT Name FROM dbo.FirstRows UNION ALL SELECT Name FROM dbo.SecondRows ORDER BY 1";
 
     private readonly LostCommit _lostCommit = new();
+    private readonly FailingCleanup _cleanup = new();
+    private readonly RecordedLogs _logs = new();
     private readonly TestDatabase _database = tables.Database;
     private ServiceProvider _services = null!;
     private AsyncServiceScope _scope;
@@ -29,7 +32,9 @@ public sealed class UnitOfWorkTests(UnitOfWorkTests.Tables tables) : IClassFixtu
         _services = new ServiceCollection()
             .AddModuleDatabase<FirstContext>(_database.ConnectionString, "first")
             .AddModuleDatabase<SecondContext>(_database.ConnectionString, "second")
-            .ConfigureDbContext<FirstContext>(options => options.AddInterceptors(_lostCommit))
+            .ConfigureDbContext<FirstContext>(options => FailingCleanup.AddTo(options.AddInterceptors(_lostCommit), _cleanup))
+            .ConfigureDbContext<SecondContext>(options => FailingCleanup.AddTo(options, _cleanup))
+            .AddLogging(logging => logging.AddProvider(_logs))
             .BuildServiceProvider();
         _scope = _services.CreateAsyncScope();
     }
@@ -38,6 +43,7 @@ public sealed class UnitOfWorkTests(UnitOfWorkTests.Tables tables) : IClassFixtu
     {
         await _scope.DisposeAsync();
         await _services.DisposeAsync();
+        _logs.Dispose();
     }
 
     [Fact(DisplayName = "T002-AC-06: two DbContexts save together")]
@@ -151,6 +157,101 @@ public sealed class UnitOfWorkTests(UnitOfWorkTests.Tables tables) : IClassFixtu
         Assert.Equal(["a", "b"], await _database.QueryAsync(SavedRows));
     }
 
+    [Theory(DisplayName = "T025-AC-01, AC-05, AC-06: when the cleanup fails too, the whole unit still runs again, and everything is saved once")]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task Failed_cleanup_does_not_stop_the_retry(bool connectionIsLost, bool ofAJoinedContext)
+    {
+        FailNextCleanup(ofAJoinedContext);
+        var attempts = 0;
+
+        await Unit.ExecuteAsync(async () =>
+        {
+            attempts++;
+            First.Rows.Add(new() { Name = "a" });
+            await First.SaveChangesAsync(Cancellation);
+            if (attempts == 1 && connectionIsLost)
+            {
+                await LoseConnectionAsync();
+            }
+
+            Second.Rows.Add(new() { Name = "b" });
+            await Second.SaveChangesAsync(Cancellation);
+            if (attempts == 1)
+            {
+                // The connection is still open then, and so is the transaction that nobody cleaned up.
+                throw new TimeoutException("A short database problem.");
+            }
+        }, Cancellation);
+
+        Assert.Equal(2, attempts);
+        await AssertOnlyLoggedAsync("a", "b");
+    }
+
+    [Theory(DisplayName = "T025-AC-02, AC-05, AC-06: when the cleanup fails too, the caller still hears that the commit result is unknown, and nothing runs again")]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task Failed_cleanup_does_not_hide_a_lost_commit(bool isSaved, bool ofAJoinedContext)
+    {
+        FailNextCleanup(ofAJoinedContext);
+        _lostCommit.AfterSaving = isSaved;
+        _lostCommit.BeforeSaving = !isSaved;
+        var attempts = 0;
+
+        await Assert.ThrowsAsync<CommitResultUnknownException>(() => Unit.ExecuteAsync(
+            () =>
+            {
+                attempts++;
+                return SaveAsync("a", "b");
+            }, Cancellation));
+
+        Assert.Equal(1, attempts);
+        await AssertOnlyLoggedAsync(isSaved ? ["a", "b"] : []);
+    }
+
+    [Theory(DisplayName = "T025-AC-03, AC-05, AC-06: when the cleanup fails too, the caller still gets the error of the work, and nothing is saved")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Failed_cleanup_does_not_hide_the_error_of_the_work(bool ofAJoinedContext)
+    {
+        FailNextCleanup(ofAJoinedContext);
+        var attempts = 0;
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => Unit.ExecuteAsync(
+            async () =>
+            {
+                attempts++;
+                await SaveAsync("a", "b");
+                throw new NotSupportedException();
+            }, Cancellation));
+
+        Assert.Equal(1, attempts);
+        await AssertOnlyLoggedAsync();
+    }
+
+    [Theory(DisplayName = "T025-AC-04, AC-05, AC-06: when everything was saved and only the cleanup fails, the unit succeeded")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Failed_cleanup_after_saving_is_a_success(bool ofAJoinedContext)
+    {
+        FailNextCleanup(ofAJoinedContext);
+        var attempts = 0;
+
+        await Unit.ExecuteAsync(
+            () =>
+            {
+                attempts++;
+                return SaveAsync("a", "b");
+            }, Cancellation);
+
+        Assert.Equal(1, attempts);
+        await AssertOnlyLoggedAsync("a", "b");
+    }
+
     [Fact(DisplayName = "TDR-012: a unit of work inside another one is refused")]
     public async Task Refuses_a_unit_inside_a_unit()
     {
@@ -171,6 +272,28 @@ public sealed class UnitOfWorkTests(UnitOfWorkTests.Tables tables) : IClassFixtu
     }
 
     private Task LoseConnectionAsync() => TestDatabase.LoseConnectionAsync((SqlConnection)First.Database.GetDbConnection());
+
+    private void FailNextCleanup(bool ofAJoinedContext)
+    {
+        _cleanup.OfAJoinedContext = ofAJoinedContext;
+        _cleanup.OfTheTransaction = !ofAJoinedContext;
+    }
+
+    /// <summary>The cleanup failed once and is in the log as a warning, and the same scope works as if nothing had happened.</summary>
+    private async Task AssertOnlyLoggedAsync(params string[] saved)
+    {
+        Assert.False(_cleanup.OfTheTransaction || _cleanup.OfAJoinedContext, "The cleanup didn't fail.");
+        var warning = Assert.Single(_logs.Lines, line => line.Contains(FailingCleanup.Message));
+        Assert.StartsWith($"Warning {typeof(UnitOfWork).FullName}", warning);
+        // Another connection reads them, so this also waits for a transaction that is still open.
+        Assert.Equal(saved, await _database.QueryAsync(SavedRows));
+
+        // First without a unit of work, like someone who looks up what was saved. Then in one.
+        await SaveAsync("v", "w");
+        await Unit.ExecuteAsync(() => SaveAsync("x", "y"), Cancellation);
+
+        Assert.Equal([.. saved, "v", "w", "x", "y"], await _database.QueryAsync(SavedRows));
+    }
 
     private async Task SaveAsync(string first, string second)
     {
