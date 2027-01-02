@@ -42,7 +42,7 @@ public sealed class ApiProtectionTests(RunningApp app) : IClassFixture<RunningAp
     // These lists are PRD-007 §3, "Who can do what". The admin's has nothing that changes a balance.
     [Theory(DisplayName = "T006-AC-07, AC-09, AC-10: each role reaches only its own endpoints, and gets 403 on all the others")]
     [InlineData("Customer", "GET /api/transactions", "GET /api/transactions/{id}", "GET /api/wallet", "POST /api/transfers")]
-    [InlineData("Branch", "POST /api/branch/customer-lookup")]
+    [InlineData("Branch", "GET /api/transactions/{id}", "POST /api/branch/customer-lookup", "POST /api/top-ups")]
     [InlineData("Admin", "GET /api/bank-simulator/requests", "GET /api/bank-simulator/settings", "GET /api/branches",
         "POST /api/branches", "POST /api/branches/{code}/disable",
         "PUT /api/bank-simulator/requests/{reference}/status", "PUT /api/bank-simulator/settings")]

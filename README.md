@@ -7,7 +7,8 @@ transactional outbox and bank reconciliation.
 **Status:** in progress. In the web app, a customer can sign up for a wallet, send money to another customer, and see the
 balance and the list of transactions. Branches and the admin can log in, but their areas are still empty. Through the API, an
 admin can add and disable branches, and choose how the simulated bank answers. The bank sends its late answers as signed
-webhooks, but the wallet doesn't receive them yet. Money can't enter a wallet yet: that comes with the top-up.
+webhooks, but the wallet doesn't receive them yet. A branch can start a top-up and follow it. It stays Pending, because nothing
+sends the request to the bank yet, so money can't enter a wallet yet.
 This is a demo project: don't use it with real money or real personal data.
 
 Start with the [documentation](docs/README.md): business rules, technical decisions, architecture and tasks.

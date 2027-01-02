@@ -22,6 +22,11 @@ internal sealed class WalletService(WalletsDbContext database, ILedger ledger) :
         database.Wallets.Where(wallet => wallet.PhoneNumber == phoneNumber)
             .Select(wallet => new WalletInfo(wallet.Id, wallet.LedgerAccountId)).SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<WalletInfo> GetAsync(long walletId, CancellationToken cancellationToken) =>
+        await database.Wallets.Where(wallet => wallet.Id == walletId)
+            .Select(wallet => new WalletInfo(wallet.Id, wallet.LedgerAccountId)).SingleOrDefaultAsync(cancellationToken)
+        ?? throw new InvalidOperationException($"There is no wallet {walletId}.");
+
     public async Task<IReadOnlyDictionary<long, string>> FindPhoneNumbersAsync(
         IReadOnlyCollection<long> walletIds, CancellationToken cancellationToken) =>
         await database.Wallets.Where(wallet => walletIds.Contains(wallet.Id))

@@ -31,6 +31,13 @@ namespace EWallet.Transactions.Migrations
                     b.Property<long>("AmountMinor")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("BankReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -65,6 +72,8 @@ namespace EWallet.Transactions.Migrations
                     b.ToTable("Transactions", "transactions", t =>
                         {
                             t.HasCheckConstraint("CK_Transactions_AmountMinor", "[AmountMinor] > 0");
+
+                            t.HasCheckConstraint("CK_Transactions_BranchId", "([Type] = 3 AND [BranchId] IS NULL) OR ([Type] <> 3 AND [BranchId] IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_Transactions_FailureReason", "([Status] = 3 AND [FailureReason] IS NOT NULL AND [FailureReason] IN (1, 2, 3)) OR ([Status] <> 3 AND [FailureReason] IS NULL)");
 

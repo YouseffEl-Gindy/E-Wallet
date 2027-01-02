@@ -1,7 +1,7 @@
 # TDR-013: Authentication and Authorization
 
 - **Status:** Accepted
-- **Date:** 2026-12-27 (revised 2027-01-01)
+- **Date:** 2026-12-27 (revised 2027-01-02)
 - **Related:** [PRD-007](../PRDs/PRD-007-accounts-and-web-app.md), [TDR-003](TDR-003-modular-monolith.md), [TDR-010](TDR-010-bank-simulator-and-webhooks.md)
 
 ## Context
@@ -14,6 +14,7 @@ Three kinds of callers use the e-wallet: customers, branches and admins. We need
 ### Agreed
 - Customers sign up and log in with their phone number: a normal sign-up and login, with authentication and authorization.
 - Each **branch has its own API credential**, and the branch ID is saved on every transaction it makes.
+  The database refuses a top-up or withdrawal without a branch, and a transfer with one.
 - Customers, branches and admins use the same web app.
 - National ID number is required at sign-up, and one national ID has one wallet.
 - No SMS check of the phone number in the first version. **It must be added before real use.**

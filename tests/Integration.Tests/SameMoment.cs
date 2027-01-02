@@ -10,8 +10,8 @@ internal static class SameMoment
     /// Requests that only start together still run one after another by chance. So the table is locked for changes until the
     /// database says that every request waits for it. Then all of them go on at once.
     /// </summary>
-    public static async Task<HttpResponseMessage[]> AtTheSameMomentAsync(
-        this RunningApp app, string table, params Func<Task<HttpResponseMessage>>[] requests)
+    public static async Task<T[]> AtTheSameMomentAsync<T>(
+        this RunningApp app, string table, params Func<Task<T>>[] requests)
     {
         await using var connection = new SqlConnection(app.Database.ConnectionString);
         await connection.OpenAsync(Cancellation);

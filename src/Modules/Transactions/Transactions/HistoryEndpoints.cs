@@ -30,16 +30,23 @@ internal sealed record TransactionResponse(
 /// <param name="Next">Send it as "after" to get the next page. Null on the last page.</param>
 internal sealed record TransactionListResponse(IReadOnlyList<TransactionResponse> Transactions, Guid? Next);
 
-/// <summary>GET /api/transactions and GET /api/transactions/{id}. A customer follows their own operations (PRD-001 §3).</summary>
+/// <summary>
+/// GET /api/transactions and GET /api/transactions/{id}. A customer follows their own operations (PRD-001 §3). A branch can
+/// only ask for one that it made.
+/// </summary>
 internal static class HistoryEndpoints
 {
     public static void Map(IEndpointRouteBuilder endpoints)
     {
-        var transactions = endpoints.MapGroup("/api/transactions").RequireAuthorization(policy => policy.RequireRole(RoleNames.Customer));
+        var transactions = endpoints.MapGroup("/api/transactions");
         transactions.MapGet("", async (Guid? after, ClaimsPrincipal user, TransactionHistory history, CancellationToken cancellationToken) =>
-            OkOrNotFound(await history.ListAsync(user.Identity!.Name!, after, cancellationToken)));
+            OkOrNotFound(await history.ListAsync(user.Identity!.Name!, after, cancellationToken)))
+            .RequireAuthorization(policy => policy.RequireRole(RoleNames.Customer));
         transactions.MapGet("/{id}", async (Guid id, ClaimsPrincipal user, TransactionHistory history, CancellationToken cancellationToken) =>
-            OkOrNotFound(await history.FindAsync(user.Identity!.Name!, id, cancellationToken)));
+            OkOrNotFound(user.IsInRole(RoleNames.Branch)
+                ? await history.FindForBranchAsync(user.GetBranchId(), id, cancellationToken)
+                : await history.FindAsync(user.Identity!.Name!, id, cancellationToken)))
+            .RequireAuthorization(policy => policy.RequireRole(RoleNames.Customer, RoleNames.Branch));
     }
 
     // Someone else's transaction gets the same answer as one that doesn't exist (TDR-018).

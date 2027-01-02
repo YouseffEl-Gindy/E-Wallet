@@ -24,6 +24,12 @@ internal sealed class Transaction
     /// <summary>Unique per wallet, so the same request never runs twice (TDR-006).</summary>
     public Guid IdempotencyKey { get; init; }
 
+    /// <summary>Which branch made it. Every top-up and withdrawal has one, and a transfer never has.</summary>
+    public long? BranchId { get; init; }
+
+    /// <summary>The bank's own name for its request. Empty until the bank gives one.</summary>
+    public string? BankReference { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>When it became Completed or Failed. Empty while it is Pending.</summary>
