@@ -7,8 +7,8 @@ public sealed class StartupTests
         ORDER BY s.name, t.name
         """;
 
-    [Fact(DisplayName = "T001-AC-05: starting on an empty database creates six schemas, each with its own migrations history")]
-    public async Task Startup_creates_every_module_schema()
+    [Fact(DisplayName = "T001-AC-05: starting on an empty database creates seven schemas, each with its own migrations history")]
+    public async Task Startup_creates_every_schema()
     {
         await using var database = await TestDatabase.CreateAsync();
         await using var app = new WalletApp(database.ConnectionString);
@@ -16,7 +16,7 @@ public sealed class StartupTests
         app.CreateClient();
 
         Assert.Equal(
-            ["bank:__EFMigrationsHistory", "identity:__EFMigrationsHistory", "ledger:__EFMigrationsHistory",
+            ["bank:__EFMigrationsHistory", "bank_simulator:__EFMigrationsHistory", "identity:__EFMigrationsHistory", "ledger:__EFMigrationsHistory",
              "reconciliation:__EFMigrationsHistory", "transactions:__EFMigrationsHistory", "wallets:__EFMigrationsHistory"],
             (await database.QueryAsync(AllTables)).Where(table => table.EndsWith(":__EFMigrationsHistory", StringComparison.Ordinal)));
     }
@@ -25,7 +25,8 @@ public sealed class StartupTests
     public async Task Second_startup_changes_nothing()
     {
         const string appliedMigrations = """
-            SELECT MigrationId FROM bank.__EFMigrationsHistory UNION ALL SELECT MigrationId FROM [identity].__EFMigrationsHistory
+            SELECT MigrationId FROM bank.__EFMigrationsHistory UNION ALL SELECT MigrationId FROM bank_simulator.__EFMigrationsHistory
+            UNION ALL SELECT MigrationId FROM [identity].__EFMigrationsHistory
             UNION ALL SELECT MigrationId FROM ledger.__EFMigrationsHistory UNION ALL SELECT MigrationId FROM reconciliation.__EFMigrationsHistory
             UNION ALL SELECT MigrationId FROM transactions.__EFMigrationsHistory UNION ALL SELECT MigrationId FROM wallets.__EFMigrationsHistory
             ORDER BY MigrationId

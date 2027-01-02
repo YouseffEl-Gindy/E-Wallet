@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/BankSimulator/BankSimulator.csproj" />
     <Project Path="src/Host/Host.csproj" />
     <Project Path="src/Shared/Shared.csproj" />
   </Folder>
@@ -30,6 +31,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BankIntegration.Tests/BankIntegration.Tests.csproj" />
+    <Project Path="tests/BankSimulator.Tests/BankSimulator.Tests.csproj" />
     <Project Path="tests/Identity.Tests/Identity.Tests.csproj" />
     <Project Path="tests/Integration.Tests/Integration.Tests.csproj" />
     <Project Path="tests/Ledger.Tests/Ledger.Tests.csproj" />

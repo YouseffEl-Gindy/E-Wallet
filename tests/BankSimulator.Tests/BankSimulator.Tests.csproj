@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <Using Include="Xunit" />
+    <!-- Not ModuleTests.cs: the simulator isn't a module. -->
+    <Compile Include="..\ModuleTesting\ModuleBoundary.cs" LinkBase="ModuleTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BankSimulator\BankSimulator.csproj" />
+  </ItemGroup>
+
+</Project>

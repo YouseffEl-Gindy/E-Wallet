@@ -1,7 +1,7 @@
 # TDR-017: The Bank Simulator Runs Inside the Wallet App
 
 - **Status:** Accepted
-- **Date:** 2026-12-31
+- **Date:** 2026-12-31 (revised 2027-01-02)
 - **Related:** [PRD-005](../PRDs/PRD-005-bank-simulator.md), [TDR-002](TDR-002-sql-server.md), [TDR-003](TDR-003-modular-monolith.md), [TDR-010](TDR-010-bank-simulator-and-webhooks.md), [TDR-016](TDR-016-repository-ci-and-hosting.md)
 
 ## Context
@@ -16,7 +16,7 @@ This replaces three rows of TDR-010: **Form**, **Storage** and **Protecting the 
 |---|---|---|
 | Form | Its own project, `src/BankSimulator`, in the same solution. It runs **inside the Wallet Host process**: one deployment, one Azure app. | Agreed |
 | How the wallet calls it | **Real HTTP**, through `IBankClient`, at an address like `/bank-simulator` on the app's own host. The address comes from configuration, so a real bank can replace it. | Agreed |
-| Protecting the bank's addresses | Create request and get status need a **secret key**, sent in a header and read from configuration. | Agreed |
+| Protecting the bank's addresses | Create request and get status need a **secret key**, sent in a header and read from configuration: the header `X-Api-Key` and the setting `Bank:ApiKey`. A login never replaces the key. | Agreed |
 | Webhooks | Real HTTP calls to the wallet's webhook address, signed as in TDR-010. | Agreed |
 | Storage | The schema `bank_simulator` in the **wallet database**, with its own DbContext and migrations. | Agreed |
 | Boundary | No wallet module may reference the simulator project or use its schema, and the simulator references no wallet module. A test checks the references. | Agreed (first half); Derived (second half: it stands for an external system) |

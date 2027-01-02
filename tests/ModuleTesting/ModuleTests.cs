@@ -29,6 +29,18 @@ public abstract class ModuleTests(string module, string schema, Type registratio
         Assert.Equal(["Other"], ModuleBoundary.FindForbiddenReferences(module, project));
     }
 
+    [Fact(DisplayName = "T011-AC-12: a module that references the bank simulator is found")]
+    public void Reference_to_the_bank_simulator_is_found()
+    {
+        var project = XDocument.Parse(@"<Project><ItemGroup>
+            <ProjectReference Include=""..\..\..\Shared\Shared.csproj"" />
+            <ProjectReference Include=""..\..\..\BankSimulator\BankSimulator.csproj"" />
+            </ItemGroup></Project>");
+
+        Assert.Equal(["BankSimulator"], ModuleBoundary.FindForbiddenReferences(module, project));
+        Assert.Equal(["Shared", "BankSimulator"], ModuleBoundary.FindForbiddenReferences($"{module}.Contracts", project));
+    }
+
     [Fact(DisplayName = "TDR-003: a Contracts project that references Shared is found, because Shared brings EF Core with it")]
     public void Contracts_project_with_a_reference_to_shared_is_found()
     {

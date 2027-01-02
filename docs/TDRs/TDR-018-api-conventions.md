@@ -1,7 +1,7 @@
 # TDR-018: API Conventions
 
 - **Status:** Accepted
-- **Date:** 2026-12-31 (revised 2027-01-01)
+- **Date:** 2026-12-31 (revised 2027-01-02)
 - **Related:** [TDR-001](TDR-001-dotnet-backend.md), [TDR-003](TDR-003-modular-monolith.md), [TDR-006](TDR-006-idempotency-and-concurrency.md), [TDR-013](TDR-013-authentication-and-authorization.md)
 
 ## Context
@@ -47,9 +47,10 @@ A code is lowercase words with underscores that say what is wrong, and it never 
 | `branch_code_used` | 409 | The branch code is already used. Capital and small letters count as the same |
 | `insufficient_funds` | 422 | The amount is more than the available balance |
 | `transfer_to_self` | 422 | The recipient is the sender |
+| `bank_request_pending` | 422 | The status of a request at the simulated bank can only be changed when it is final |
 
 An error without a code of its own gets the HTTP name of its status: `bad_request` for a request that can't be read, `unauthorized` for one without a login,
-`forbidden` for a role that may not do it, `not_found`, `method_not_allowed`, `unsupported_media_type`, `internal_server_error`.
+`forbidden` for a role that may not do it, `not_found`, `method_not_allowed`, `unsupported_media_type`, `internal_server_error`, and `service_unavailable` for the simulated bank when it is unavailable.
 
 ## Consequences
 
