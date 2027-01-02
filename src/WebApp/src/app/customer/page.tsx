@@ -1,8 +1,9 @@
+import type { Metadata } from "next";
+import { CustomerHome } from "@/components/CustomerHome";
+
+// Here and not in the layout: a title there switches off the "| E-Wallet" of the root layout for the pages below it.
+export const metadata: Metadata = { title: "Your wallet" };
+
 export default function CustomerPage() {
-  return (
-    <>
-      <h1 className="text-4xl font-bold">Your wallet</h1>
-      <p className="mt-4">There is nothing here yet.</p>
-    </>
-  );
+  return <CustomerHome />;
 }

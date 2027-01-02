@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import type { Role } from "@/lib/session";
@@ -94,5 +94,70 @@ test("a logout that fails says so, and the customer stays in the area", async ()
   await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
   expect((await screen.findByRole("alert")).textContent).toBe("You are still logged in. Try again.");
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+const comeBack = {
+  "to the window": () => fireEvent(window, new Event("focus")),
+  "to the tab": () => fireEvent(document, new Event("visibilitychange")),
+};
+
+async function typeInArea() {
+  render(
+    <Area role="Customer">
+      <input aria-label="Typed" />
+    </Area>,
+  );
+  await userEvent.type(await screen.findByLabelText("Typed"), "50");
+}
+const typed = () => screen.queryByLabelText<HTMLInputElement>("Typed")?.value;
+
+test.each(["to the window", "to the tab"] as const)(
+  "TDR-013: coming back %s after someone else logged in starts the area again with the new customer",
+  async (where) => {
+    const other = loggedInAs("01298765432", "Customer");
+    fakeApi({ "GET /api/me": [loggedInAs("01012345678", "Customer"), other] });
+    await typeInArea();
+
+    comeBack[where]();
+
+    expect(await screen.findByText("01298765432")).toBeDefined();
+    expect(screen.queryByText("01012345678")).toBeNull();
+    expect(typed()).toBe("");
+  },
+);
+
+test("TDR-013: coming back after someone with another role logged in leads to their own area", async () => {
+  fakeApi({ "GET /api/me": [loggedInAs("01012345678", "Customer"), loggedInAs("Cairo-1", "Branch")] });
+  await typeInArea();
+
+  comeBack["to the window"]();
+
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/branch"));
+  expect(typed()).toBeUndefined();
+});
+
+test("TDR-013: coming back after a logout leads to the login page", async () => {
+  fakeApi({ "GET /api/me": [loggedInAs("01012345678", "Customer"), problem(401, "unauthorized")] });
+  await typeInArea();
+
+  comeBack["to the window"]();
+
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login"));
+});
+
+test.each([
+  ["the same customer", loggedInAs("01012345678", "Customer")],
+  ["a wallet that can't be reached", { status: 504 }],
+])("coming back with %s changes nothing", async (_, answer) => {
+  const calls = fakeApi({ "GET /api/me": [loggedInAs("01012345678", "Customer"), answer] });
+  await typeInArea();
+
+  comeBack["to the window"]();
+
+  await waitFor(() => expect(calls).toHaveLength(2));
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(typed()).toBe("50");
+  expect(screen.getByText("01012345678")).toBeDefined();
   expect(router.replace).not.toHaveBeenCalled();
 });

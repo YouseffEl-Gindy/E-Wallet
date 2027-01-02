@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { areaOf, loginPageOf, logOut, type Role } from "@/lib/session";
 import { Connecting } from "./Connecting";
 import { ErrorMessage } from "./ErrorMessage";
+import { LoginCheck } from "./LoginCheck";
 import { useMe } from "./useMe";
 import { Waiting } from "./Waiting";
 
@@ -16,7 +17,7 @@ type Props = { role: Role; children: ReactNode };
  */
 export function Area({ role, children }: Props) {
   const router = useRouter();
-  const { me, error, tryAgain } = useMe(loginPageOf[role]);
+  const { me, error, tryAgain, checkLogin } = useMe(loginPageOf[role]);
   const [isLeaving, setIsLeaving] = useState(false);
   const [logOutFailed, setLogOutFailed] = useState(false);
 
@@ -56,7 +57,7 @@ export function Area({ role, children }: Props) {
       <main className="mx-auto max-w-5xl px-6 py-10">
         <Connecting isWaiting={isLeaving} className="mb-6 empty:mb-0" />
         {logOutFailed && <ErrorMessage>You are still logged in. Try again.</ErrorMessage>}
-        {children}
+        <LoginCheck value={checkLogin}>{children}</LoginCheck>
       </main>
     </>
   );
