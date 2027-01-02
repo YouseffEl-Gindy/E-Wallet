@@ -6,7 +6,8 @@ transactional outbox and bank reconciliation.
 
 **Status:** in progress. In the web app, a customer can sign up for a wallet, send money to another customer, and see the
 balance and the list of transactions. Branches and the admin can log in, but their areas are still empty. Through the API, an
-admin can add and disable branches, and choose how the simulated bank answers. Money can't enter a wallet yet: that comes with the top-up.
+admin can add and disable branches, and choose how the simulated bank answers. The bank sends its late answers as signed
+webhooks, but the wallet doesn't receive them yet. Money can't enter a wallet yet: that comes with the top-up.
 This is a demo project: don't use it with real money or real personal data.
 
 Start with the [documentation](docs/README.md): business rules, technical decisions, architecture and tasks.
@@ -35,13 +36,21 @@ You need the .NET 10 SDK and SQL Server (the free Express edition is enough).
    dotnet user-secrets set "Bank:ApiKey" ([guid]::NewGuid().ToString("N")) --project src/Host
    ```
 
-4. Start it. The app creates the database, its tables and the admin by itself:
+4. Tell the simulated bank where to send its webhooks, and make the secret that signs them. The wallet doesn't have this
+   address yet, so for now each webhook only leaves a warning in the log:
+
+   ```powershell
+   dotnet user-secrets set "Bank:WebhookUrl" "http://localhost:5000/api/bank/webhook" --project src/Host
+   dotnet user-secrets set "Bank:WebhookSecret" ([guid]::NewGuid().ToString("N")) --project src/Host
+   ```
+
+5. Start it. The app creates the database, its tables and the admin by itself:
 
    ```powershell
    dotnet run --project src/Host
    ```
 
-5. Open <http://localhost:5000/health>. It says `Healthy` when the database can be reached.
+6. Open <http://localhost:5000/health>. It says `Healthy` when the database can be reached.
 
 ### The web app
 
@@ -115,6 +124,8 @@ request. After a merge to `main`, it tests again, stops the app, deploys to Azur
 | Azure → App Service → Environment variables | `ConnectionStrings__Wallet` | The database address, see below |
 | Azure → App Service → Environment variables | `Admin__UserName`, `Admin__Password` | The first admin. Without them, an app that has no admin yet doesn't start. The password is a secret: only there, never in the repository |
 | Azure → App Service → Environment variables | `Bank__ApiKey` | The secret key for the addresses of the simulated bank, a long random text. Without it, the app doesn't start. Only there, never in the repository |
+| Azure → App Service → Environment variables | `Bank__WebhookUrl` | Where the simulated bank sends its webhooks: the app's own `https://` address, followed by `/api/bank/webhook`. Without it, the app doesn't start. It isn't a secret |
+| Azure → App Service → Environment variables | `Bank__WebhookSecret` | The secret that signs the webhooks, another long random text. Without it, the app doesn't start. Only there, never in the repository |
 
 The connection string has no password, because the app logs in with its managed identity:
 

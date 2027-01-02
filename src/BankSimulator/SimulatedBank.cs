@@ -8,7 +8,7 @@ namespace EWallet.BankSimulator;
 internal sealed record BankAnswer(string Status, string BankReference);
 
 /// <summary>What the wallet can ask the bank. Its answers come only from the chosen scenario (PRD-005 §2).</summary>
-internal sealed class SimulatedBank(BankSimulatorDbContext database, TimeProvider time)
+internal sealed class SimulatedBank(BankSimulatorDbContext database, WebhookSignal signal, TimeProvider time)
 {
     private const int DuplicateKeyInIndex = 2601;
 
@@ -40,6 +40,14 @@ internal sealed class SimulatedBank(BankSimulatorDbContext database, TimeProvide
         {
             // The same request arrived at the same moment, and the other one was faster.
             return await LookUpAsync(reference, cancellationToken);
+        }
+        finally
+        {
+            // Also after an error: when the caller leaves or the connection breaks, the request may be saved anyway.
+            if (ScenarioRules.WithWebhook.Contains(request.Scenario))
+            {
+                signal.Set();
+            }
         }
     }
 

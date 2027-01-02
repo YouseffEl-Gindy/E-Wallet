@@ -12,13 +12,20 @@ public static class BankSimulatorSetup
     /// <param name="services">The app's services.</param>
     /// <param name="connectionString">The wallet's database. The bank only uses its own schema there.</param>
     /// <param name="apiKey">The secret key that opens the bank's addresses.</param>
-    public static IServiceCollection AddBankSimulator(this IServiceCollection services, string connectionString, string apiKey)
+    /// <param name="webhookAddress">The wallet's address for the bank's webhooks.</param>
+    /// <param name="webhookSecret">Signs the webhooks. The wallet has the same one.</param>
+    public static IServiceCollection AddBankSimulator(
+        this IServiceCollection services, string connectionString, string apiKey, Uri webhookAddress, string webhookSecret)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<BankSimulatorDbContext>(options => options.UseSqlServer(
             connectionString,
             sqlServer => sqlServer.MigrationsHistoryTable("__EFMigrationsHistory", BankSimulatorDbContext.Schema).EnableRetryOnFailure()));
         services.AddAuthentication().AddScheme<BankKeyOptions, BankKeyHandler>(BankKeyHandler.SchemeName, options => options.Key = apiKey);
+        services.AddHttpClient(WebhookSender.ClientName, client => client.Timeout = TimeSpan.FromSeconds(10))
+            // Each webhook is sent once, to this address and no other.
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddSingleton(new WebhookTarget(webhookAddress, webhookSecret)).AddSingleton<WebhookSignal>().AddHostedService<WebhookSender>();
         return services.AddScoped<SimulatedBank>().AddScoped<BankControl>();
     }
 

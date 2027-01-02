@@ -20,6 +20,9 @@ internal enum Scenario
 
 internal static class ScenarioRules
 {
+    /// <summary>The ones that send their final status by webhook.</summary>
+    public static readonly IReadOnlyList<Scenario> WithWebhook = [Scenario.PendingThenApproved, Scenario.PendingThenFailed];
+
     public static bool AnswersLater(this Scenario scenario) =>
         scenario is Scenario.PendingThenApproved or Scenario.PendingThenFailed or Scenario.WebhookFails;
 

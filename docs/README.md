@@ -107,6 +107,7 @@ None. All the proposed details were approved too (2026-12-27).
 | 2027-01-02 | **Built [T011](engineering/tasks/T011/task.md).** Written down: the header and the setting of the bank's secret key, and the new error code. | TDR-017, TDR-018, tasks |
 | 2027-01-02 | **Planned [T025](engineering/tasks/T025/task.md)** (a cleanup error never hides a lost connection), done before T012. Decided: an error while cleaning up never replaces the first one, and when everything was saved, the operation counts as done. Written down: what happens when the connection is lost before and during the commit. | TDR-009, architecture, tasks |
 | 2027-01-02 | **Built [T025](engineering/tasks/T025/task.md).** From the review: after an unknown commit, an operation with money checks what was saved. Any other answers with an error and is safe to repeat. | TDR-009, architecture |
+| 2027-01-02 | **Built [T012](engineering/tasks/T012/task.md).** Written down: the header and the settings of the webhook, and that a try is saved before the webhook is sent. | TDR-010, tasks |
 
 ## Glossary (short, beginner-friendly)
 
