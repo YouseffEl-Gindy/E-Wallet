@@ -4,8 +4,8 @@ A telecom-style mobile wallet on the customer's phone number. Customers put cash
 branches, and send money to each other. The backend is a .NET 10 modular monolith with a double-entry ledger, a
 transactional outbox and bank reconciliation.
 
-**Status:** in progress. In the web app, a customer can sign up for a wallet, and customers, branches and the admin can log
-in. Through the API, a customer can also send money to another customer, and see the balance and the list of transactions; an
+**Status:** in progress. In the web app, a customer can sign up for a wallet, send money to another customer, and see the
+balance and the list of transactions. Branches and the admin can log in, but their areas are still empty. Through the API, an
 admin can add and disable branches. Money can't enter a wallet yet: that comes with the top-up.
 This is a demo project: don't use it with real money or real personal data.
 

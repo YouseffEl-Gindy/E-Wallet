@@ -37,7 +37,7 @@ The branch area is where cash in and cash out happen (WA-06). With this task all
 | T018-AC-05 | "Hand over the cash" is shown only for a Completed withdrawal, and "give the cash back" only for a Failed top-up. | PRD-002 §3, PRD-003 §3 | UI |
 | T018-AC-06 | A Failed operation says whether the bank declined it, couldn't be reached (try again), or there was a technical error. | WA-05 | UI |
 | T018-AC-07 | No wallet, not enough available balance, and an amount outside the limits each show their own message. | AC-TU-08, AC-WD-01, AC-GEN-09 | UI |
-| T018-AC-08 | A double click sends the same key twice, and the employee sees one operation. | TDR-014 | UI |
+| T018-AC-08 | A double click sends one request. When the answer is lost and the employee sends the form again, the same key is sent, and the employee sees one operation. | TDR-014 | UI |
 | T018-AC-09 | A disabled branch is sent to the staff login. | AC-AU-08 | UI |
 
 ## Doc changes

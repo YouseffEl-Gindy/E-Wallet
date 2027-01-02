@@ -23,7 +23,7 @@
     @apply outline-3 outline-offset-2 outline-petrol;
   }
 
-  header :focus-visible {
+  .bg-petrol :focus-visible {
     @apply outline-brass;
   }
 }

@@ -11,7 +11,7 @@ export const loggedInAs = (userName: string, role: string): Answer => ({ status:
  * A list of answers is given one after another, and the last one is repeated. A promise is a wallet that takes its time.
  */
 export function fakeApi(answers: Record<string, Answer | Promise<Answer> | Answer[]>) {
-  const calls: { request: string; body: unknown }[] = [];
+  const calls: { request: string; body: unknown; idempotencyKey?: string }[] = [];
   const asked = new Map<string, number>();
   let tokens = 0;
   let usedTokens = 0;
@@ -24,9 +24,14 @@ export function fakeApi(answers: Record<string, Answer | Promise<Answer> | Answe
       return toResponse({ status: 200, body: { token: `token-${tokens}` } });
     }
 
-    calls.push({ request, body: typeof init.body === "string" ? JSON.parse(init.body) : undefined });
+    const headers = new Headers(init.headers);
+    calls.push({
+      request,
+      body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
+      idempotencyKey: headers.get("Idempotency-Key") ?? undefined,
+    });
     if (method !== "GET") {
-      const isFresh = new Headers(init.headers).get("RequestVerificationToken") === `token-${tokens}` && tokens > usedTokens;
+      const isFresh = headers.get("RequestVerificationToken") === `token-${tokens}` && tokens > usedTokens;
       if (!isFresh) {
         return toResponse(problem(400, "invalid_antiforgery_token"));
       }

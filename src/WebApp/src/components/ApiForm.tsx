@@ -12,7 +12,7 @@ export type Field = {
   label: string;
   type: "text" | "tel" | "password";
   autoComplete: string;
-  inputMode?: "numeric";
+  inputMode?: "numeric" | "decimal";
 };
 
 type Props = {
