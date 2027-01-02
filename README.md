@@ -6,7 +6,7 @@ transactional outbox and bank reconciliation.
 
 **Status:** in progress. In the web app, a customer can sign up for a wallet, send money to another customer, and see the
 balance and the list of transactions. Branches and the admin can log in, but their areas are still empty. Through the API, an
-admin can add and disable branches. Money can't enter a wallet yet: that comes with the top-up.
+admin can add and disable branches, and choose how the simulated bank answers. Money can't enter a wallet yet: that comes with the top-up.
 This is a demo project: don't use it with real money or real personal data.
 
 Start with the [documentation](docs/README.md): business rules, technical decisions, architecture and tasks.
@@ -29,13 +29,19 @@ You need the .NET 10 SDK and SQL Server (the free Express edition is enough).
    dotnet user-secrets set "Admin:Password" "<password>" --project src/Host
    ```
 
-3. Start it. The app creates the database, its tables and the admin by itself:
+3. Make a secret key for the simulated bank, which runs inside the app. Any long random text works:
+
+   ```powershell
+   dotnet user-secrets set "Bank:ApiKey" ([guid]::NewGuid().ToString("N")) --project src/Host
+   ```
+
+4. Start it. The app creates the database, its tables and the admin by itself:
 
    ```powershell
    dotnet run --project src/Host
    ```
 
-4. Open <http://localhost:5000/health>. It says `Healthy` when the database can be reached.
+5. Open <http://localhost:5000/health>. It says `Healthy` when the database can be reached.
 
 ### The web app
 
@@ -74,7 +80,7 @@ npm run build
 
 ## Add a migration
 
-Each module has its own migrations. For example, for Ledger:
+Each module has its own migrations, and so has the bank simulator (`src/BankSimulator`). For example, for Ledger:
 
 ```powershell
 dotnet tool restore
@@ -108,6 +114,7 @@ request. After a merge to `main`, it tests again, stops the app, deploys to Azur
 | GitHub → Actions variables | `AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_URL`, `AZURE_RESOURCE_GROUP` | The App Service name, its `https://` address, and its resource group |
 | Azure → App Service → Environment variables | `ConnectionStrings__Wallet` | The database address, see below |
 | Azure → App Service → Environment variables | `Admin__UserName`, `Admin__Password` | The first admin. Without them, an app that has no admin yet doesn't start. The password is a secret: only there, never in the repository |
+| Azure → App Service → Environment variables | `Bank__ApiKey` | The secret key for the addresses of the simulated bank, a long random text. Without it, the app doesn't start. Only there, never in the repository |
 
 The connection string has no password, because the app logs in with its managed identity:
 

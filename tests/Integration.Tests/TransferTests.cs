@@ -136,7 +136,7 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
             var key = Guid.NewGuid().ToString();
 
             // None of them finds the key when it looks, and then all of them want to save it.
-            var answers = await AtTheSameMomentAsync(
+            var answers = await app.AtTheSameMomentAsync(
                 "transactions.Transactions", [.. Enumerable.Repeat(() => sender.SendAsync(recipient.Phone, 5000, key), 4)]);
 
             var id = await AssertSentAsync(Task.FromResult(Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.OK)));
@@ -246,7 +246,7 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         using var second = await app.CreateCustomerWithMoneyAsync();
         using var sender = await app.CreateCustomerWithMoneyAsync(10000);
 
-        var answers = await AtTheSameMomentAsync(
+        var answers = await app.AtTheSameMomentAsync(
             "ledger.Accounts",
             () => sender.SendAsync(first.Phone, 4000), () => sender.SendAsync(second.Phone, 4000),
             () => sender.SendAsync(first.Phone, 4000), () => sender.SendAsync(second.Phone, 4000));
@@ -267,7 +267,7 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
         using var first = await app.CreateCustomerWithMoneyAsync(10000);
         using var second = await app.CreateCustomerWithMoneyAsync(10000);
 
-        var answers = await AtTheSameMomentAsync("ledger.Accounts", [.. Enumerable.Range(0, 20).Select<int, Func<Task<HttpResponseMessage>>>(
+        var answers = await app.AtTheSameMomentAsync("ledger.Accounts", [.. Enumerable.Range(0, 20).Select<int, Func<Task<HttpResponseMessage>>>(
             number => number % 2 == 0 ? () => first.SendAsync(second.Phone, 300) : () => second.SendAsync(first.Phone, 200))]);
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.OK, answer.StatusCode));
@@ -394,36 +394,6 @@ public sealed class TransferTests(RunningApp app) : IClassFixture<RunningApp>
 
         Assert.Equal(before, await app.Database.QueryAsync(EverythingSaved));
         return problem;
-    }
-
-    /// <summary>
-    /// Requests that only start together still run one after another by chance. So the table is locked for changes until the
-    /// database says that every request waits for it. Then all of them go on at once.
-    /// </summary>
-    private async Task<HttpResponseMessage[]> AtTheSameMomentAsync(string table, params Func<Task<HttpResponseMessage>>[] requests)
-    {
-        await using var connection = new SqlConnection(app.Database.ConnectionString);
-        await connection.OpenAsync(Cancellation);
-        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(Cancellation);
-        await using (var readLock = new SqlCommand($"SELECT COUNT(*) FROM {table} WITH (TABLOCK, HOLDLOCK)", connection, transaction))
-        {
-            await readLock.ExecuteScalarAsync(Cancellation);
-        }
-
-        var running = requests.Select(Task.Run).ToList();
-        for (var attempt = 0; await CountWaitingAsync() < requests.Length; attempt++)
-        {
-            Assert.True(attempt < 200, "The requests didn't all reach the locked table.");
-            await Task.Delay(50, Cancellation);
-        }
-
-        await transaction.RollbackAsync(Cancellation);
-        return await Task.WhenAll(running);
-
-        async Task<int> CountWaitingAsync() => int.Parse(Assert.Single(await app.Database.QueryAsync("""
-            SELECT COUNT(DISTINCT request_session_id) FROM sys.dm_tran_locks
-            WHERE request_status = 'WAIT' AND resource_database_id = DB_ID()
-            """)));
     }
 
     private Task<AccountBalance> GetBalanceAsync(CustomerWithMoney customer) => GetBalanceAsync(customer.Wallet.LedgerAccountId);

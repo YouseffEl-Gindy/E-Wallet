@@ -5,13 +5,15 @@ namespace EWallet.ModuleTesting;
 /// <summary>
 /// TDR-003 rule 2: a module may reference Contracts projects and Shared, nothing else.
 /// A Contracts project may reference only other Contracts projects, because Shared brings EF Core with it.
+/// So no module may reference the bank simulator either (rule 7). The simulator itself may reference no project at all.
 /// </summary>
 internal static class ModuleBoundary
 {
     public static IReadOnlyList<string> FindForbiddenReferences(string project, XDocument projectFile) =>
-        [.. projectFile.Descendants("ProjectReference")
-            .Select(reference => ProjectName(reference.Attribute("Include")!.Value))
-            .Where(name => !IsContracts(name) && (name != "Shared" || IsContracts(project)))];
+        [.. FindReferences(projectFile).Where(name => !IsContracts(name) && (name != "Shared" || IsContracts(project)))];
+
+    public static IReadOnlyList<string> FindReferences(XDocument projectFile) =>
+        [.. projectFile.Descendants("ProjectReference").Select(reference => ProjectName(reference.Attribute("Include")!.Value))];
 
     public static string FindRepositoryRoot()
     {

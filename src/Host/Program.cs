@@ -1,6 +1,8 @@
 using EWallet.BankIntegration;
+using EWallet.BankSimulator;
 using EWallet.Host;
 using EWallet.Identity;
+using EWallet.Identity.Contracts;
 using EWallet.Ledger;
 using EWallet.Reconciliation;
 using EWallet.Shared;
@@ -9,11 +11,8 @@ using EWallet.Wallets;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Wallet");
-if (string.IsNullOrWhiteSpace(connectionString))
-{
-    throw new InvalidOperationException("The setting 'ConnectionStrings:Wallet' is missing. See README.md.");
-}
+var connectionString = ReadSetting("ConnectionStrings:Wallet");
+var bankKey = ReadSetting("Bank:ApiKey");
 
 builder.Services
     .AddIdentityModule(connectionString)
@@ -23,6 +22,9 @@ builder.Services
     .AddBankIntegrationModule(connectionString)
     .AddReconciliationModule(connectionString);
 
+// Not a module: it plays the external bank, and the wallet only reaches it by HTTP (TDR-017).
+builder.Services.AddBankSimulator(connectionString, bankKey);
+
 builder.Services.AddApiErrors();
 builder.Services.AddApiAntiforgery();
 builder.Services.AddHealthChecks().Add(new("database", new DatabaseHealthCheck(connectionString), null, null));
@@ -30,6 +32,7 @@ builder.Services.AddHealthChecks().Add(new("database", new DatabaseHealthCheck(c
 var app = builder.Build();
 
 await app.Services.MigrateModuleDatabasesAsync();
+await app.Services.MigrateBankSimulatorAsync();
 await app.Services.CreateFirstAdminAsync();
 
 app.UseApiErrors();
@@ -44,5 +47,10 @@ endpoints.MapApiAntiforgery();
 endpoints.MapIdentityEndpoints();
 endpoints.MapWalletsEndpoints();
 endpoints.MapTransactionsEndpoints();
+endpoints.MapBankSimulatorEndpoints(adminRole: RoleNames.Admin);
 
 await app.RunAsync();
+
+string ReadSetting(string name) => builder.Configuration[name] is { } value && !string.IsNullOrWhiteSpace(value)
+    ? value
+    : throw new InvalidOperationException($"The setting '{name}' is missing. See README.md.");

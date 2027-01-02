@@ -43,7 +43,9 @@ public sealed class ApiProtectionTests(RunningApp app) : IClassFixture<RunningAp
     [Theory(DisplayName = "T006-AC-07, AC-09, AC-10: each role reaches only its own endpoints, and gets 403 on all the others")]
     [InlineData("Customer", "GET /api/transactions", "GET /api/transactions/{id}", "GET /api/wallet", "POST /api/transfers")]
     [InlineData("Branch", "POST /api/branch/customer-lookup")]
-    [InlineData("Admin", "GET /api/branches", "POST /api/branches", "POST /api/branches/{code}/disable")]
+    [InlineData("Admin", "GET /api/bank-simulator/requests", "GET /api/bank-simulator/settings", "GET /api/branches",
+        "POST /api/branches", "POST /api/branches/{code}/disable",
+        "PUT /api/bank-simulator/requests/{reference}/status", "PUT /api/bank-simulator/settings")]
     public async Task Each_role_reaches_only_its_own_endpoints(string role, params string[] own)
     {
         using var browser = role switch
@@ -59,6 +61,13 @@ public sealed class ApiProtectionTests(RunningApp app) : IClassFixture<RunningAp
         foreach (var (method, address) in FindEndpoints().Where(endpoint => endpoint.Address != "/api/logout"))
         {
             var answer = await CallAsync(browser, method, address);
+            if (address.StartsWith(Bank.Requests, StringComparison.Ordinal))
+            {
+                // The bank only knows its secret key, and no login replaces it (T011-AC-11).
+                await Problem.AssertAsync(answer, HttpStatusCode.Unauthorized, "unauthorized");
+                continue;
+            }
+
             Assert.NotEqual(HttpStatusCode.Unauthorized, answer.StatusCode);
             if (answer.StatusCode == HttpStatusCode.Forbidden)
             {

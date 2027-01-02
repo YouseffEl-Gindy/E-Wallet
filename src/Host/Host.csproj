@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\BankSimulator\BankSimulator.csproj" />
     <ProjectReference Include="..\Modules\Identity\Identity\Identity.csproj" />
     <ProjectReference Include="..\Modules\Wallets\Wallets\Wallets.csproj" />
     <ProjectReference Include="..\Modules\Transactions\Transactions\Transactions.csproj" />

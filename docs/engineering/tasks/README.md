@@ -54,7 +54,7 @@ Each Azure one is added **before the merge** of its task. Without it, the app do
 |---|---|
 | T006 | The admin's user name and password |
 | T009 | The Vercel project, with the wallet's address ([the steps](../../../README.md#publish-the-web-app)) |
-| T011 | The secret key for the bank's addresses |
+| T011 | The secret key for the bank's addresses: `Bank__ApiKey` |
 | T012 | The webhook address and the webhook secret |
 | T014 | The bank's address |
 
